@@ -27,11 +27,15 @@ import {
   getCalendarGridDates,
   getMonthRange,
   getYearRange,
+  safeFilenameDate,
+  shiftMonth,
 } from './dateTime';
 
 export type ReportType =
   | 'annual_full'
   | 'annual_summary'
+  | 'last_3_months'
+  | 'last_6_months'
   | 'monthly_full'
   | 'monthly_diary'
   | 'calendar_only'
@@ -69,8 +73,9 @@ function severityColors(sev: string): { fill: [number, number, number]; text: [n
       return { fill: [231, 244, 237], text: [27, 107, 69] };
     case 'moderate':
       return { fill: [253, 244, 227], text: [143, 90, 8] };
+    case 'prostrating':
     case 'severe':
-      return { fill: [252, 234, 234], text: [153, 38, 38] };
+      return { fill: [241, 237, 248], text: [85, 60, 123] };
     case 'free':
       return { fill: [232, 241, 248], text: [29, 86, 128] };
     default:
@@ -253,7 +258,7 @@ function drawMonthlyCalendarGrid(
           doc.setTextColor(255, 255, 255);
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(5.8);
-          doc.text(summary.hasCompletelyProstrating ? 'CPRO' : 'PRO', cx + cellW / 2, curY + 28.5, { align: 'center' });
+          doc.text('PRO', cx + cellW / 2, curY + 28.5, { align: 'center' });
         }
       } else if (summary.confirmedMigraineFree) {
         doc.setFont('helvetica', 'normal');
@@ -270,7 +275,7 @@ function drawMonthlyCalendarGrid(
   doc.setFontSize(7);
   doc.setTextColor(...SLATE);
   doc.text(
-    'Legend: [M] Manageable  |  [MOD] Moderate  |  [SEV] Severe  |  [PRO] Prostrating  |  [CPRO] Completely Prostrating  |  [MF] Confirmed Migraine-Free  |  Blank: No entry',
+    'Legend: [M] Manageable  |  [MOD] Moderate  |  [PRO] Prostrating  |  [MF] Confirmed Migraine-Free  |  Blank: No entry',
     x,
     curY + 11,
   );
@@ -288,6 +293,8 @@ function renderDetailedAttackBlock(
   const maxW = pw - 72;
   let y = ensureSpace(doc, startY, 105);
 
+  const effSev = attack.prostrating.isProstrating === 'yes' ? 'prostrating' : attack.severity;
+
   // Header strip
   doc.setFillColor(...LIGHT_BG);
   doc.setDrawColor(...BORDER);
@@ -300,7 +307,7 @@ function renderDetailedAttackBlock(
   }`;
   doc.text(titleLeft, 42, y + 13);
 
-  const sevTag = `[${severitySymbol(attack.severity)}] ${severityLabel(attack.severity)}  |  Pain: ${attack.painPeak ?? '—'}/10  |  ${formatDuration(attack.durationMinutes)}`;
+  const sevTag = `[${severitySymbol(effSev)}] ${severityLabel(effSev)}  |  Pain: ${attack.painPeak ?? '—'}/10  |  ${formatDuration(attack.durationMinutes)}`;
   doc.setFontSize(8);
   doc.setTextColor(...TEAL);
   doc.text(sevTag, pw - 42, y + 13, { align: 'right' });
@@ -350,17 +357,15 @@ function renderDetailedAttackBlock(
     lines.push(['Functional Impact', fParts.length > 0 ? fParts.join(' | ') : 'None recorded']);
   }
 
-  if (options.includeProstrating) {
-    const pText = `Prostrating: ${attack.prostrating.isProstrating ?? 'Not recorded'}  |  Completely Prostrating: ${
-      attack.prostrating.isCompletelyProstrating ?? 'Not recorded'
-    }  |  Stopped Activities: ${attack.prostrating.requiredStoppingActivities ? 'Yes' : 'No'}  |  Required Lying Down: ${
+  if (options.includeProstrating && (attack.prostrating.isProstrating || attack.prostrating.requiredStoppingActivities || attack.prostrating.requiredLyingDown || attack.prostrating.ordinaryActivitiesImpossible || attack.prostrating.incapacitationDurationMinutes !== null || attack.prostrating.remarks)) {
+    const pText = `Prostrating: ${attack.prostrating.isProstrating ?? (effSev === 'prostrating' ? 'yes' : 'no')}  |  Stopped Activities: ${attack.prostrating.requiredStoppingActivities ? 'Yes' : 'No'}  |  Required Lying Down: ${
       attack.prostrating.requiredLyingDown ? 'Yes' : 'No'
     }  |  Ordinary Activities Impossible: ${attack.prostrating.ordinaryActivitiesImpossible ? 'Yes' : 'No'}${
       attack.prostrating.incapacitationDurationMinutes !== null
         ? `  |  Incapacitation: ${formatDuration(attack.prostrating.incapacitationDurationMinutes)}`
         : ''
     }`;
-    lines.push(['Prostrating Status', pText]);
+    lines.push(['Functional Notes', pText]);
     if (attack.prostrating.remarks) lines.push(['Prostrating Notes', attack.prostrating.remarks]);
   }
 
@@ -444,7 +449,7 @@ function renderMonthlySection(
     y = drawMonthlyCalendarGrid(doc, year, monthIndex0, attacks, checkIns, 36, y, maxW);
   }
 
-  // Monthly KPI Summary Table
+  // Monthly KPI Summary Table (Manageable, Moderate, Prostrating only)
   autoTable(doc, {
     startY: y,
     margin: { left: 36, right: 36 },
@@ -457,9 +462,7 @@ function renderMonthlySection(
       'Free Days',
       'Manageable',
       'Moderate',
-      'Severe',
       'Prostrating',
-      'Compl. Pros.',
       'Avg Pain',
       'Avg Dur.',
       'Total Hrs',
@@ -471,9 +474,7 @@ function renderMonthlySection(
       String(stats.confirmedMigraineFreeDays),
       String(stats.manageableCount),
       String(stats.moderateCount),
-      String(stats.severeCount),
       String(stats.prostratingCount),
-      String(stats.completelyProstratingCount),
       stats.avgPain !== null ? stats.avgPain.toFixed(1) : '—',
       formatDuration(stats.avgDurationMinutes),
       formatHoursDecimal(stats.totalMigraineMinutes),
@@ -517,20 +518,22 @@ function renderMonthlySection(
     theme: 'striped',
     styles: { fontSize: 6.9, cellPadding: 3, overflow: 'linebreak', textColor: [30, 41, 59] },
     headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold' },
-    head: [['Date', 'Start', 'End', 'Dur.', 'Pain', 'Sev.', 'Pros.', 'Symptoms', 'Meds', 'Relief', 'Work']],
-    body: monthAttacks.map((a) => [
-      formatDate(a.startDate, settings.dateFormat),
-      formatTime(a.startTime, settings.timeFormat),
-      a.isOngoing ? 'Live' : a.endTime ? formatTime(a.endTime, settings.timeFormat) : '—',
-      a.isOngoing ? 'Live' : formatDuration(a.durationMinutes),
-      a.painPeak !== null ? `${a.painPeak}/10` : '—',
-      `[${severitySymbol(a.severity)}]`,
-      a.prostrating.isCompletelyProstrating === 'yes' ? 'CPRO' : a.prostrating.isProstrating === 'yes' ? 'PRO' : a.prostrating.isProstrating || '—',
-      a.symptoms.join(', ') || '—',
-      a.medications.map((m) => `${m.name}${m.dosage ? ` ${m.dosage}${m.unit}` : ''}`).join(', ') || '—',
-      a.reliefOutcome ? RELIEF_LABELS[a.reliefOutcome] : '—',
-      a.functionalImpairment.workHoursMissed ? `${a.functionalImpairment.workHoursMissed}h` : '—',
-    ]),
+    head: [['Date', 'Start', 'End', 'Dur.', 'Pain', 'Pain Type', 'Symptoms', 'Meds', 'Relief', 'Work']],
+    body: monthAttacks.map((a) => {
+      const effSev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
+      return [
+        formatDate(a.startDate, settings.dateFormat),
+        formatTime(a.startTime, settings.timeFormat),
+        a.isOngoing ? 'Live' : a.endTime ? formatTime(a.endTime, settings.timeFormat) : '—',
+        a.isOngoing ? 'Live' : formatDuration(a.durationMinutes),
+        a.painPeak !== null ? `${a.painPeak}/10` : '—',
+        `[${severitySymbol(effSev)}] ${severityLabel(effSev)}`,
+        a.symptoms.join(', ') || '—',
+        a.medications.map((m) => `${m.name}${m.dosage ? ` ${m.dosage}${m.unit}` : ''}`).join(', ') || '—',
+        a.reliefOutcome ? RELIEF_LABELS[a.reliefOutcome] : '—',
+        a.functionalImpairment.workHoursMissed ? `${a.functionalImpairment.workHoursMissed}h` : '—',
+      ];
+    }),
   });
   y = getLastTableY(doc, y + 60) + 16;
 
@@ -629,8 +632,7 @@ export function generatePdfReport(
         ['Total Migraine Attacks', String(yearStats.totalAttacks), 'Total Migraine Days', String(yearStats.migraineDays)],
         ['Confirmed Migraine-Free Days', String(yearStats.confirmedMigraineFreeDays), 'Unrecorded Days', String(yearStats.unrecordedDays)],
         ['Manageable Attacks [M]', String(yearStats.manageableCount), 'Moderate Attacks [MOD]', String(yearStats.moderateCount)],
-        ['Severe Attacks [SEV]', String(yearStats.severeCount), 'Prostrating Attacks (separate)', String(yearStats.prostratingCount)],
-        ['Completely Prostrating', String(yearStats.completelyProstratingCount), 'Average Pain Intensity', yearStats.avgPain !== null ? `${yearStats.avgPain.toFixed(1)}/10 (n=${yearStats.painSampleCount})` : '—'],
+        ['Prostrating Attacks [PRO]', String(yearStats.prostratingCount), 'Average Pain Intensity', yearStats.avgPain !== null ? `${yearStats.avgPain.toFixed(1)}/10 (n=${yearStats.painSampleCount})` : '—'],
         ['Average Attack Duration', `${formatDuration(yearStats.avgDurationMinutes)} (n=${yearStats.durationSampleCount})`, 'Total Migraine Hours', formatHoursDecimal(yearStats.totalMigraineMinutes)],
         ['Work Hours Missed', `${yearStats.workHoursMissed.toFixed(1)} hours`, 'School Hours Missed', `${yearStats.schoolHoursMissed.toFixed(1)} hours`],
         ['Medication Uses', String(yearStats.medicationUsesCount), 'Medication Use Days', String(yearStats.medicationUseDays)],
@@ -656,7 +658,7 @@ export function generatePdfReport(
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(7.5);
     doc.setTextColor(...SLATE);
-    doc.text('*Triggers are patient-reported suspected/possible associations, not confirmed medical causes. Prostrating status is separate from severity totals.', 36, y);
+    doc.text('*Triggers are patient-reported suspected/possible associations, not confirmed medical causes. Pain types: Manageable, Moderate, or Prostrating.', 36, y);
     y += 16;
 
     // Annual Frequency Chart
@@ -679,7 +681,7 @@ export function generatePdfReport(
     doc.setFontSize(8.5);
     doc.setTextColor(...SLATE);
     doc.text(
-      'Annual averages are calculated directly from individual attack records (not averaged monthly averages). Prostrating attacks are counted separately.',
+      'Annual averages are calculated directly from individual attack records (not averaged monthly averages). Pain types: Manageable, Moderate, Prostrating.',
       36,
       62,
     );
@@ -687,7 +689,7 @@ export function generatePdfReport(
     const monthRows = MONTH_NAMES.map((mName, idx) => {
       const ms = calculateMonthStats(attacks, checkIns, options.year, idx);
       if (ms.totalAttacks === 0 && ms.confirmedMigraineFreeDays === 0) {
-        return [mName, '0*', '0', '0', '0', '0', '0', '0', '—', '0.0h', '0.0h'];
+        return [mName, '0*', '0', '0', '0', '0', '—', '0.0h', '0.0h'];
       }
       return [
         mName,
@@ -695,9 +697,7 @@ export function generatePdfReport(
         String(ms.migraineDays),
         String(ms.manageableCount),
         String(ms.moderateCount),
-        String(ms.severeCount),
         String(ms.prostratingCount),
-        String(ms.completelyProstratingCount),
         ms.avgPain !== null ? ms.avgPain.toFixed(1) : '—',
         formatHoursDecimal(ms.totalMigraineMinutes),
         `${ms.workHoursMissed.toFixed(1)}h`,
@@ -710,9 +710,7 @@ export function generatePdfReport(
       String(yearStats.migraineDays),
       String(yearStats.manageableCount),
       String(yearStats.moderateCount),
-      String(yearStats.severeCount),
       String(yearStats.prostratingCount),
-      String(yearStats.completelyProstratingCount),
       yearStats.avgPain !== null ? yearStats.avgPain.toFixed(1) : '—',
       formatHoursDecimal(yearStats.totalMigraineMinutes),
       `${yearStats.workHoursMissed.toFixed(1)}h`,
@@ -722,7 +720,7 @@ export function generatePdfReport(
       startY: 74,
       margin: { left: 36, right: 36 },
       theme: 'grid',
-      styles: { fontSize: 7.4, cellPadding: 4, halign: 'center', textColor: [30, 41, 59] },
+      styles: { fontSize: 8, cellPadding: 4.5, halign: 'center', textColor: [30, 41, 59] },
       columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } },
       headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold' },
       head: [[
@@ -731,9 +729,7 @@ export function generatePdfReport(
         'Migraine Days',
         'Manageable',
         'Moderate',
-        'Severe',
         'Prostrating',
-        'Compl. Pros.',
         'Avg Pain',
         'Total Dur.',
         'Work Missed',
@@ -758,6 +754,150 @@ export function generatePdfReport(
       for (let m = 0; m < 12; m++) {
         renderMonthlySection(doc, options.year, m, attacks, checkIns, settings, options, true);
       }
+    }
+  } else if (options.type === 'last_3_months' || options.type === 'last_6_months') {
+    const monthCount = options.type === 'last_3_months' ? 3 : 6;
+    const monthsList: Array<{ year: number; monthIndex0: number }> = [];
+    for (let offset = monthCount - 1; offset >= 0; offset--) {
+      monthsList.push(shiftMonth(options.year, options.monthIndex0, -offset));
+    }
+    const firstRange = getMonthRange(monthsList[0].year, monthsList[0].monthIndex0);
+    const lastRange = getMonthRange(monthsList[monthsList.length - 1].year, monthsList[monthsList.length - 1].monthIndex0);
+    const periodStats = calculatePeriodStats(attacks, checkIns, firstRange.startDate, lastRange.endDate);
+    const periodLabel = `${MONTH_NAMES[monthsList[0].monthIndex0]} ${monthsList[0].year} – ${MONTH_NAMES[monthsList[monthsList.length - 1].monthIndex0]} ${monthsList[monthsList.length - 1].year}`;
+
+    headerTitle = `Migraine Diary — Last ${monthCount} Months Summary`;
+    filename = `Migraine_Diary_Last_${monthCount}_Months_${safeFilenameDate()}.pdf`;
+
+    // Cover Banner
+    doc.setFillColor(...NAVY);
+    doc.rect(0, 0, pw, 126, 'F');
+    doc.setFillColor(...TEAL);
+    doc.rect(0, 120, pw, 6, 'F');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(190, 215, 225);
+    doc.text(APP_NAME.toUpperCase(), 36, 46);
+
+    doc.setFontSize(21);
+    doc.setTextColor(255, 255, 255);
+    doc.text(`Migraine Diary — Last ${monthCount} Months Report`, 36, 76);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(11);
+    doc.setTextColor(220, 232, 240);
+    doc.text(`Reporting Period: ${periodLabel}  (${firstRange.startDate} to ${lastRange.endDate})`, 36, 100);
+
+    let y = 152;
+    doc.setFillColor(...LIGHT_BG);
+    doc.setDrawColor(...BORDER);
+    doc.roundedRect(36, y, maxW, options.includePatientInfo && settings.patientProfile.fullName ? 62 : 40, 4, 4, 'FD');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(30, 41, 59);
+    doc.text(`Report Generated: ${generatedStr}`, 48, y + 17);
+    doc.text(`Reporting Window: ${monthCount} full calendar months ending ${MONTH_NAMES[options.monthIndex0]} ${options.year}`, 48, y + 31);
+    if (options.includePatientInfo && (settings.patientProfile.fullName || settings.patientProfile.healthcareProvider)) {
+      const pLine = [
+        settings.patientProfile.fullName ? `Patient: ${settings.patientProfile.fullName}` : '',
+        settings.patientProfile.dateOfBirth ? `DOB: ${formatDate(settings.patientProfile.dateOfBirth, settings.dateFormat)}` : '',
+        settings.patientProfile.healthcareProvider ? `Provider: ${settings.patientProfile.healthcareProvider}` : '',
+      ]
+        .filter(Boolean)
+        .join('   |   ');
+      doc.setFont('helvetica', 'bold');
+      doc.text(pLine, 48, y + 48);
+      y += 78;
+    } else {
+      y += 56;
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(...NAVY);
+    doc.text(`${monthCount}-Month Executive Summary`, 36, y);
+    y += 10;
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 36, right: 36 },
+      theme: 'grid',
+      styles: { fontSize: 8.6, cellPadding: 5, textColor: [30, 41, 59] },
+      body: [
+        ['Total Migraine Attacks', String(periodStats.totalAttacks), 'Total Migraine Days', String(periodStats.migraineDays)],
+        ['Confirmed Migraine-Free Days', String(periodStats.confirmedMigraineFreeDays), 'Unrecorded Days', String(periodStats.unrecordedDays)],
+        ['Manageable Attacks [M]', String(periodStats.manageableCount), 'Moderate Attacks [MOD]', String(periodStats.moderateCount)],
+        ['Prostrating Attacks [PRO]', String(periodStats.prostratingCount), 'Average Pain Intensity', periodStats.avgPain !== null ? `${periodStats.avgPain.toFixed(1)}/10 (n=${periodStats.painSampleCount})` : '—'],
+        ['Average Attack Duration', `${formatDuration(periodStats.avgDurationMinutes)} (n=${periodStats.durationSampleCount})`, 'Total Migraine Hours', formatHoursDecimal(periodStats.totalMigraineMinutes)],
+        ['Work Hours Missed', `${periodStats.workHoursMissed.toFixed(1)} hours`, 'School Hours Missed', `${periodStats.schoolHoursMissed.toFixed(1)} hours`],
+        ['Medication Uses', String(periodStats.medicationUsesCount), 'Medication Use Days', String(periodStats.medicationUseDays)],
+      ],
+    });
+    y = getLastTableY(doc, y + 110) + 16;
+
+    // Month-by-month comparison table
+    const pRows = monthsList.map((item) => {
+      const ms = calculateMonthStats(attacks, checkIns, item.year, item.monthIndex0);
+      const label = `${MONTH_NAMES[item.monthIndex0]} ${item.year}`;
+      if (ms.totalAttacks === 0 && ms.confirmedMigraineFreeDays === 0) {
+        return [label, '0*', '0', '0', '0', '0', '—', '0.0h', '0.0h'];
+      }
+      return [
+        label,
+        String(ms.totalAttacks),
+        String(ms.migraineDays),
+        String(ms.manageableCount),
+        String(ms.moderateCount),
+        String(ms.prostratingCount),
+        ms.avgPain !== null ? ms.avgPain.toFixed(1) : '—',
+        formatHoursDecimal(ms.totalMigraineMinutes),
+        `${ms.workHoursMissed.toFixed(1)}h`,
+      ];
+    });
+    pRows.push([
+      `${monthCount}-Month Summary`,
+      String(periodStats.totalAttacks),
+      String(periodStats.migraineDays),
+      String(periodStats.manageableCount),
+      String(periodStats.moderateCount),
+      String(periodStats.prostratingCount),
+      periodStats.avgPain !== null ? periodStats.avgPain.toFixed(1) : '—',
+      formatHoursDecimal(periodStats.totalMigraineMinutes),
+      `${periodStats.workHoursMissed.toFixed(1)}h`,
+    ]);
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 36, right: 36 },
+      theme: 'grid',
+      styles: { fontSize: 7.8, cellPadding: 4, halign: 'center', textColor: [30, 41, 59] },
+      columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } },
+      headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold' },
+      head: [['Month', 'Attacks', 'Days', 'Manageable', 'Moderate', 'Prostrating', 'Avg Pain', 'Total Dur.', 'Work Missed']],
+      body: pRows,
+      didParseCell: (data) => {
+        if (data.row.index === monthCount) {
+          data.cell.styles.fillColor = [230, 242, 242];
+          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.textColor = NAVY;
+        }
+      },
+    });
+    y = getLastTableY(doc, y + 120) + 16;
+
+    if (options.includeCharts) {
+      const bars = monthsList.map((item) => ({
+        label: `${MONTH_SHORT_NAMES[item.monthIndex0]} ${String(item.year).slice(2)}`,
+        value: calculateMonthStats(attacks, checkIns, item.year, item.monthIndex0).totalAttacks,
+      }));
+      y = ensureSpace(doc, y, 160);
+      drawVectorBarChart(doc, 36, y, maxW, 145, `Monthly Migraine Attack Frequency (${monthCount} Months)`, bars);
+    }
+
+    // Individual monthly sections for each month in the window
+    for (const item of monthsList) {
+      renderMonthlySection(doc, item.year, item.monthIndex0, attacks, checkIns, settings, options, true);
     }
   } else if (options.type === 'monthly_full' || options.type === 'monthly_diary' || options.type === 'calendar_only') {
     const mName = MONTH_NAMES[options.monthIndex0];
@@ -838,19 +978,20 @@ export function generatePdfReport(
       startY: 66,
       margin: { left: 36, right: 36, bottom: 44 },
       theme: 'striped',
-      styles: { fontSize: 7.3, cellPadding: 3.5, overflow: 'linebreak' },
+      styles: { fontSize: 7.5, cellPadding: 3.5, overflow: 'linebreak' },
       headStyles: { fillColor: NAVY, textColor: [255, 255, 255] },
-      head: [['Date', 'Pain', 'Sev.', 'Prostrating', 'Compl. Pros.', 'Work Hrs', 'School Hrs', 'Functional Impacts']],
-      body: list.map((a) => [
-        formatDate(a.startDate, settings.dateFormat),
-        a.painPeak !== null ? `${a.painPeak}/10` : '—',
-        severitySymbol(a.severity),
-        a.prostrating.isProstrating ?? '—',
-        a.prostrating.isCompletelyProstrating ?? '—',
-        a.functionalImpairment.workHoursMissed ? String(a.functionalImpairment.workHoursMissed) : '—',
-        a.functionalImpairment.schoolHoursMissed ? String(a.functionalImpairment.schoolHoursMissed) : '—',
-        a.functionalImpairment.impacts.join(', ') || '—',
-      ]),
+      head: [['Date', 'Pain', 'Pain Type', 'Work Hrs', 'School Hrs', 'Functional Impacts']],
+      body: list.map((a) => {
+        const effSev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
+        return [
+          formatDate(a.startDate, settings.dateFormat),
+          a.painPeak !== null ? `${a.painPeak}/10` : '—',
+          `[${severitySymbol(effSev)}] ${severityLabel(effSev)}`,
+          a.functionalImpairment.workHoursMissed ? String(a.functionalImpairment.workHoursMissed) : '—',
+          a.functionalImpairment.schoolHoursMissed ? String(a.functionalImpairment.schoolHoursMissed) : '—',
+          a.functionalImpairment.impacts.join(', ') || '—',
+        ];
+      }),
     });
   } else {
     // custom_range

@@ -212,7 +212,7 @@ const PainScalePicker: React.FC<{
               ? 'selected-manageable'
               : num <= thresholds.moderateMax
               ? 'selected-moderate'
-              : 'selected-severe'
+              : 'selected-prostrating'
             : '';
           return (
             <button
@@ -900,7 +900,7 @@ export const AttackFormModal: React.FC = () => {
 
                     <div className="grid-2">
                       <div className="form-field">
-                        <label className="form-label" htmlFor="atk-severity">Severity classification</label>
+                        <label className="form-label" htmlFor="atk-severity">Pain type</label>
                         <select
                           id="atk-severity"
                           className="select"
@@ -913,11 +913,11 @@ export const AttackFormModal: React.FC = () => {
                           }
                         >
                           <option value="auto">Automatic from pain ({severityLabel(previewSeverity)})</option>
-                          <option value="manageable">Manageable (manual override)</option>
-                          <option value="moderate">Moderate (manual override)</option>
-                          <option value="severe">Severe (manual override)</option>
+                          <option value="manageable">Manageable</option>
+                          <option value="moderate">Moderate</option>
+                          <option value="prostrating">Prostrating</option>
                         </select>
-                        <span className="form-hint">Prostrating status is tracked separately in Section G.</span>
+                        <span className="form-hint">Pain types: Manageable, Moderate, or Prostrating.</span>
                       </div>
                     </div>
                   </div>
@@ -1437,46 +1437,23 @@ export const AttackFormModal: React.FC = () => {
                   <div className="accordion-body">
                     <div className="alert alert-info text-xs">
                       <div>
-                        <strong>Educational note (neutral):</strong> In clinical and VA documentation contexts, <em>prostrating</em> generally refers to an attack severe enough to force a person to stop ordinary activity and rest or lie down; <em>completely prostrating</em> generally refers to extreme incapacitation where ordinary activities cannot be performed. Record only your actual experience. This app never auto-classifies attacks as prostrating or predicts VA disability ratings.
+                        <strong>Educational note (neutral):</strong> In clinical and VA documentation contexts, <em>prostrating</em> generally refers to an attack intense enough to force a person to stop ordinary activity and rest or lie down. Record only your actual experience. This app does not predict VA disability ratings.
                       </div>
                     </div>
 
-                    <div className="grid-2">
-                      <div className="form-field">
-                        <span className="form-label">Was the attack prostrating?</span>
-                        <div className="row">
-                          {(['yes', 'no', 'unsure'] as TriState[]).map((val) => (
-                            <button
-                              key={val}
-                              type="button"
-                              className={`chip ${form.isProstrating === val ? 'selected' : ''}`}
-                              onClick={() => setForm((p) => ({ ...p, isProstrating: p.isProstrating === val ? null : val }))}
-                            >
-                              {val.charAt(0).toUpperCase() + val.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="form-field">
-                        <span className="form-label">Was the attack completely prostrating?</span>
-                        <div className="row">
-                          {(['yes', 'no', 'unsure'] as TriState[]).map((val) => (
-                            <button
-                              key={val}
-                              type="button"
-                              className={`chip ${form.isCompletelyProstrating === val ? 'selected' : ''}`}
-                              onClick={() =>
-                                setForm((p) => ({
-                                  ...p,
-                                  isCompletelyProstrating: p.isCompletelyProstrating === val ? null : val,
-                                }))
-                              }
-                            >
-                              {val.charAt(0).toUpperCase() + val.slice(1)}
-                            </button>
-                          ))}
-                        </div>
+                    <div className="form-field">
+                      <span className="form-label">Was the attack prostrating?</span>
+                      <div className="row">
+                        {(['yes', 'no', 'unsure'] as TriState[]).map((val) => (
+                          <button
+                            key={val}
+                            type="button"
+                            className={`chip ${form.isProstrating === val ? 'selected' : ''}`}
+                            onClick={() => setForm((p) => ({ ...p, isProstrating: p.isProstrating === val ? null : val }))}
+                          >
+                            {val.charAt(0).toUpperCase() + val.slice(1)}
+                          </button>
+                        ))}
                       </div>
                     </div>
 

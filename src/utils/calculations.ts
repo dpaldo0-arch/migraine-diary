@@ -14,47 +14,57 @@ import {
   toLocalDateString,
 } from './dateTime';
 
+export function normalizeLegacySeverity(sev: string | null | undefined): SeverityLevel | null {
+  if (!sev) return null;
+  if (sev === 'severe') return 'prostrating';
+  if (sev === 'manageable' || sev === 'moderate' || sev === 'prostrating' || sev === 'unrated') {
+    return sev;
+  }
+  return null;
+}
+
 export function classifySeverity(
   peakPain: number | null | undefined,
   thresholds: SeverityThresholds = { manageableMax: 5, moderateMax: 7 },
-  override?: SeverityLevel | null,
+  override?: SeverityLevel | string | null,
 ): SeverityLevel {
-  if (override) return override;
+  const normalizedOverride = normalizeLegacySeverity(override);
+  if (normalizedOverride) return normalizedOverride;
   if (peakPain === null || peakPain === undefined || Number.isNaN(peakPain)) return 'unrated';
   if (peakPain <= thresholds.manageableMax) return 'manageable';
   if (peakPain <= thresholds.moderateMax) return 'moderate';
-  return 'severe';
+  return 'prostrating';
 }
 
-export function severityLabel(severity: SeverityLevel): string {
-  switch (severity) {
+export function severityLabel(severity: SeverityLevel | string): string {
+  switch (normalizeLegacySeverity(severity) ?? severity) {
     case 'manageable':
       return 'Manageable';
     case 'moderate':
       return 'Moderate';
-    case 'severe':
-      return 'Severe';
+    case 'prostrating':
+      return 'Prostrating';
     default:
       return 'Unrated';
   }
 }
 
-export function severitySymbol(severity: SeverityLevel): string {
-  switch (severity) {
+export function severitySymbol(severity: SeverityLevel | string): string {
+  switch (normalizeLegacySeverity(severity) ?? severity) {
     case 'manageable':
       return 'M';
     case 'moderate':
       return 'MOD';
-    case 'severe':
-      return 'SEV';
+    case 'prostrating':
+      return 'PRO';
     default:
       return '?';
   }
 }
 
-export function severityRank(severity: SeverityLevel): number {
-  switch (severity) {
-    case 'severe':
+export function severityRank(severity: SeverityLevel | string): number {
+  switch (normalizeLegacySeverity(severity) ?? severity) {
+    case 'prostrating':
       return 3;
     case 'moderate':
       return 2;
@@ -205,10 +215,8 @@ export function calculatePeriodStats(
 
   let manageableCount = 0;
   let moderateCount = 0;
-  let severeCount = 0;
-  let unratedCount = 0;
   let prostratingCount = 0;
-  let completelyProstratingCount = 0;
+  let unratedCount = 0;
   let ongoingCount = 0;
 
   let painSum = 0;
@@ -221,15 +229,14 @@ export function calculatePeriodStats(
   let medicationUsesCount = 0;
 
   for (const attack of overlapping) {
-    // Each distinct attack counts once
-    if (attack.severity === 'manageable') manageableCount++;
-    else if (attack.severity === 'moderate') moderateCount++;
-    else if (attack.severity === 'severe') severeCount++;
+    const normalizedSev = normalizeLegacySeverity(attack.severity) ?? 'unrated';
+    const isProstratingType = normalizedSev === 'prostrating' || attack.prostrating.isProstrating === 'yes';
+    // Each distinct attack counts once in exactly one pain type bucket
+    if (isProstratingType) prostratingCount++;
+    else if (normalizedSev === 'moderate') moderateCount++;
+    else if (normalizedSev === 'manageable') manageableCount++;
     else unratedCount++;
 
-    // Prostrating is strictly separate from severity
-    if (attack.prostrating.isProstrating === 'yes') prostratingCount++;
-    if (attack.prostrating.isCompletelyProstrating === 'yes') completelyProstratingCount++;
     if (attack.isOngoing) ongoingCount++;
 
     // Pain average excludes missing scores
@@ -328,10 +335,8 @@ export function calculatePeriodStats(
     totalDaysInPeriod,
     manageableCount,
     moderateCount,
-    severeCount,
-    unratedCount,
     prostratingCount,
-    completelyProstratingCount,
+    unratedCount,
     ongoingCount,
     avgPain: painSampleCount > 0 ? painSum / painSampleCount : null,
     painSampleCount,
@@ -546,16 +551,20 @@ export function getDaySummary(
     };
   }
 
-  let highestSeverity: SeverityLevel = dayAttacks[0].severity;
+  let highestSeverity: SeverityLevel = 'unrated';
   let hasProstrating = false;
   let hasCompletelyProstrating = false;
   let hasOngoing = false;
 
   for (const a of dayAttacks) {
-    if (severityRank(a.severity) > severityRank(highestSeverity)) {
-      highestSeverity = a.severity;
+    const effSev: SeverityLevel =
+      a.prostrating.isProstrating === 'yes' || (a.severity as string) === 'severe' || a.severity === 'prostrating'
+        ? 'prostrating'
+        : normalizeLegacySeverity(a.severity) ?? 'unrated';
+    if (severityRank(effSev) > severityRank(highestSeverity)) {
+      highestSeverity = effSev;
     }
-    if (a.prostrating.isProstrating === 'yes') hasProstrating = true;
+    if (effSev === 'prostrating') hasProstrating = true;
     if (a.prostrating.isCompletelyProstrating === 'yes') hasCompletelyProstrating = true;
     if (a.isOngoing) hasOngoing = true;
   }

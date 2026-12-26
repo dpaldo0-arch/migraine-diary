@@ -11,12 +11,14 @@ import { createBackupBundle } from '../db/database';
 const REPORT_TYPES: Array<{ id: ReportType; label: string; desc: string }> = [
   { id: 'annual_full', label: 'Full Annual Medical Summary', desc: 'Cover page, executive summary, annual chart, 12-month table, and all 12 individual monthly sections.' },
   { id: 'annual_summary', label: 'Annual Summary-Only Report', desc: 'Executive summary, chart, and 12-month comparison table without individual monthly detail pages.' },
+  { id: 'last_3_months', label: 'Last 3 Months Medical Summary', desc: 'Executive summary, 3-month comparison table, chart, and all 3 monthly sections with calendars & remarks.' },
+  { id: 'last_6_months', label: 'Last 6 Months Medical Summary', desc: 'Executive summary, 6-month comparison table, chart, and all 6 monthly sections with calendars & remarks.' },
   { id: 'monthly_full', label: 'Monthly Medical Summary', desc: 'Full calendar, KPIs, medication summary, diary table, and detailed attack descriptions.' },
   { id: 'monthly_diary', label: 'Monthly Migraine Diary', desc: 'Focused monthly table and individual attack remarks.' },
-  { id: 'calendar_only', label: 'Calendar-Only Report', desc: 'Printable monthly calendar grid with severity and prostrating symbols.' },
+  { id: 'calendar_only', label: 'Calendar-Only Report', desc: 'Printable monthly calendar grid with Manageable, Moderate, and Prostrating symbols.' },
   { id: 'individual_attack', label: 'Individual Attack Report', desc: 'Detailed printable sheet for a single attack record.' },
   { id: 'medication_effectiveness', label: 'Medication Effectiveness Report', desc: 'Usage counts, relief outcomes, and average relief times by medication.' },
-  { id: 'functional_impairment', label: 'Functional Impairment Report', desc: 'Work/school hours missed, prostrating status, and activity impacts.' },
+  { id: 'functional_impairment', label: 'Functional Impairment Report', desc: 'Work/school hours missed, pain type, and activity impacts.' },
   { id: 'custom_range', label: 'Custom Date Range Report', desc: 'Full attack details across any chosen start and end dates.' },
 ];
 
@@ -161,9 +163,11 @@ export const ReportsPage: React.FC = () => {
                 ))}
               </select>
             </div>
-            {(reportType === 'monthly_full' || reportType === 'monthly_diary' || reportType === 'calendar_only') && (
+            {(reportType === 'monthly_full' || reportType === 'monthly_diary' || reportType === 'calendar_only' || reportType === 'last_3_months' || reportType === 'last_6_months') && (
               <div className="form-field">
-                <label className="form-label" htmlFor="rep-month">Month</label>
+                <label className="form-label" htmlFor="rep-month">
+                  {reportType === 'last_3_months' || reportType === 'last_6_months' ? 'Ending month' : 'Month'}
+                </label>
                 <select
                   id="rep-month"
                   className="select"
@@ -234,7 +238,7 @@ export const ReportsPage: React.FC = () => {
             </label>
             <label className="checkbox-row">
               <input type="checkbox" checked={includeProstrating} onChange={(e) => setIncludeProstrating(e.target.checked)} />
-              <span>Prostrating status</span>
+              <span>Functional incapacitation notes</span>
             </label>
             <label className="checkbox-row">
               <input type="checkbox" checked={includeRecovery} onChange={(e) => setIncludeRecovery(e.target.checked)} />
@@ -251,6 +255,54 @@ export const ReportsPage: React.FC = () => {
         <div className="row" style={{ gap: '0.55rem' }}>
           <button type="button" id="btn-download-pdf" className="btn btn-primary" disabled={generating} onClick={handleDownloadPdf}>
             <Download size={16} /> {generating ? 'Generating PDF…' : 'Download PDF Report'}
+          </button>
+          <button
+            type="button"
+            id="btn-quick-3m-pdf"
+            className="btn btn-navy btn-sm"
+            disabled={generating}
+            onClick={() => {
+              const { doc, filename } = generatePdfReport(attacks, checkIns, settings, {
+                type: 'last_3_months',
+                year: selectedYear,
+                monthIndex0: selectedMonth,
+                includePatientInfo,
+                includeCharts,
+                includeCalendar,
+                includeRemarks,
+                includeProstrating,
+                includeRecovery,
+                includeFunctional,
+              });
+              triggerBrowserDownload(doc.output('blob'), filename, 'application/pdf');
+              showToast(`Generated ${filename}`, 'success');
+            }}
+          >
+            <Download size={15} /> Last 3 Months PDF
+          </button>
+          <button
+            type="button"
+            id="btn-quick-6m-pdf"
+            className="btn btn-navy btn-sm"
+            disabled={generating}
+            onClick={() => {
+              const { doc, filename } = generatePdfReport(attacks, checkIns, settings, {
+                type: 'last_6_months',
+                year: selectedYear,
+                monthIndex0: selectedMonth,
+                includePatientInfo,
+                includeCharts,
+                includeCalendar,
+                includeRemarks,
+                includeProstrating,
+                includeRecovery,
+                includeFunctional,
+              });
+              triggerBrowserDownload(doc.output('blob'), filename, 'application/pdf');
+              showToast(`Generated ${filename}`, 'success');
+            }}
+          >
+            <Download size={15} /> Last 6 Months PDF
           </button>
           <button type="button" className="btn btn-secondary" onClick={handlePreviewPdf}>
             <Eye size={16} /> Preview PDF

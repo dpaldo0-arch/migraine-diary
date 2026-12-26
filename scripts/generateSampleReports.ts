@@ -14,11 +14,8 @@ settings.patientProfile.fullName = 'Alex Sample (Fictional Demo)';
 settings.patientProfile.dateOfBirth = '1988-05-14';
 settings.patientProfile.healthcareProvider = 'Dr. Jordan Patel, Neurology (Fictional)';
 
-// 1. Sample Annual Medical Summary PDF
-const annual = generatePdfReport(demo.attacks, demo.checkIns, settings, {
-  type: 'annual_full',
+const commonOpts = {
   year: 2026,
-  monthIndex0: 0,
   includePatientInfo: true,
   includeCharts: true,
   includeCalendar: true,
@@ -26,29 +23,49 @@ const annual = generatePdfReport(demo.attacks, demo.checkIns, settings, {
   includeProstrating: true,
   includeRecovery: true,
   includeFunctional: true,
+};
+
+// 1. Sample Annual Medical Summary PDF
+const annual = generatePdfReport(demo.attacks, demo.checkIns, settings, {
+  ...commonOpts,
+  type: 'annual_full',
+  monthIndex0: 0,
 });
 const annualBuf = Buffer.from(annual.doc.output('arraybuffer'));
 fs.writeFileSync(path.join(outDir, 'Sample_Migraine_Diary_Annual_Report_2026.pdf'), annualBuf);
-console.log(`Generated Sample Annual PDF: ${annual.doc.getNumberOfPages()} pages, ${annualBuf.length} bytes`);
+console.log(`Generated Annual PDF: ${annual.doc.getNumberOfPages()} pages, ${annualBuf.length} bytes`);
 
-// 2. Sample Monthly PDF (April 2026 — includes severe completely prostrating attack!)
+// 2. Sample Last 3 Months PDF (Oct–Dec 2026)
+const r3 = generatePdfReport(demo.attacks, demo.checkIns, settings, {
+  ...commonOpts,
+  type: 'last_3_months',
+  monthIndex0: 11,
+});
+const r3Buf = Buffer.from(r3.doc.output('arraybuffer'));
+fs.writeFileSync(path.join(outDir, 'Sample_Migraine_Diary_Last_3_Months_2026.pdf'), r3Buf);
+console.log(`Generated Last 3 Months PDF: ${r3.doc.getNumberOfPages()} pages, ${r3Buf.length} bytes`);
+
+// 3. Sample Last 6 Months PDF (Jul–Dec 2026)
+const r6 = generatePdfReport(demo.attacks, demo.checkIns, settings, {
+  ...commonOpts,
+  type: 'last_6_months',
+  monthIndex0: 11,
+});
+const r6Buf = Buffer.from(r6.doc.output('arraybuffer'));
+fs.writeFileSync(path.join(outDir, 'Sample_Migraine_Diary_Last_6_Months_2026.pdf'), r6Buf);
+console.log(`Generated Last 6 Months PDF: ${r6.doc.getNumberOfPages()} pages, ${r6Buf.length} bytes`);
+
+// 4. Sample Monthly PDF (April 2026)
 const monthly = generatePdfReport(demo.attacks, demo.checkIns, settings, {
+  ...commonOpts,
   type: 'monthly_full',
-  year: 2026,
   monthIndex0: 3,
-  includePatientInfo: true,
-  includeCharts: true,
-  includeCalendar: true,
-  includeRemarks: true,
-  includeProstrating: true,
-  includeRecovery: true,
-  includeFunctional: true,
 });
 const monthlyBuf = Buffer.from(monthly.doc.output('arraybuffer'));
 fs.writeFileSync(path.join(outDir, 'Sample_Migraine_Diary_April_2026.pdf'), monthlyBuf);
-console.log(`Generated Sample Monthly PDF: ${monthly.doc.getNumberOfPages()} pages, ${monthlyBuf.length} bytes`);
+console.log(`Generated Monthly PDF: ${monthly.doc.getNumberOfPages()} pages, ${monthlyBuf.length} bytes`);
 
-// 3. Sample CSV export
+// 5. Sample CSV export
 const csv = buildAttacksCsv(demo.attacks, settings.dateFormat, settings.timeFormat);
 fs.writeFileSync(path.join(outDir, 'Sample_Migraine_Diary_Export_2026.csv'), csv, 'utf8');
 console.log(`Generated Sample CSV: ${csv.length} bytes`);

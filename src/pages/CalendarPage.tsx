@@ -99,12 +99,13 @@ export const CalendarPage: React.FC = () => {
         ) : (
           <div className="stack-sm">
             {daySummary.attacks.map((a) => {
+              const displaySev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
               const badgeCls =
-                a.severity === 'severe'
-                  ? 'badge-severe'
-                  : a.severity === 'moderate'
+                displaySev === 'prostrating'
+                  ? 'badge-prostrating'
+                  : displaySev === 'moderate'
                   ? 'badge-moderate'
-                  : a.severity === 'manageable'
+                  : displaySev === 'manageable'
                   ? 'badge-manageable'
                   : 'badge-neutral';
               return (
@@ -119,13 +120,8 @@ export const CalendarPage: React.FC = () => {
                     <strong className="text-sm">{a.code}</strong>
                     <div className="row" style={{ gap: '0.3rem' }}>
                       <span className={`badge ${badgeCls}`}>
-                        [{severitySymbol(a.severity)}] {severityLabel(a.severity)}
+                        [{severitySymbol(displaySev)}] {severityLabel(displaySev)}
                       </span>
-                      {a.prostrating.isProstrating === 'yes' && (
-                        <span className="badge badge-prostrating">
-                          {a.prostrating.isCompletelyProstrating === 'yes' ? 'CPRO' : 'PRO'}
-                        </span>
-                      )}
                     </div>
                   </div>
                   <div className="text-xs text-secondary">

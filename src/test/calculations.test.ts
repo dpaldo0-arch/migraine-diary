@@ -92,19 +92,20 @@ function makeAttack(overrides: Partial<MigraineAttack>): MigraineAttack {
 }
 
 describe('Severity classification & leap years', () => {
-  it('classifies default thresholds 1-5 manageable, 6-7 moderate, 8-10 severe, null unrated', () => {
+  it('classifies default thresholds 1-5 manageable, 6-7 moderate, 8-10 prostrating, null unrated', () => {
     expect(classifySeverity(1)).toBe('manageable');
     expect(classifySeverity(5)).toBe('manageable');
     expect(classifySeverity(6)).toBe('moderate');
     expect(classifySeverity(7)).toBe('moderate');
-    expect(classifySeverity(8)).toBe('severe');
-    expect(classifySeverity(10)).toBe('severe');
+    expect(classifySeverity(8)).toBe('prostrating');
+    expect(classifySeverity(10)).toBe('prostrating');
     expect(classifySeverity(null)).toBe('unrated');
   });
 
-  it('supports custom thresholds and manual overrides', () => {
+  it('supports custom thresholds, manual overrides, and legacy severe mapping', () => {
     expect(classifySeverity(4, { manageableMax: 3, moderateMax: 6 })).toBe('moderate');
     expect(classifySeverity(9, { manageableMax: 5, moderateMax: 7 }, 'manageable')).toBe('manageable');
+    expect(classifySeverity(5, { manageableMax: 5, moderateMax: 7 }, 'severe')).toBe('prostrating');
   });
 
   it('detects leap years accurately', () => {
@@ -177,15 +178,12 @@ describe('Medical statistics accuracy', () => {
     expect(stats.totalAttacks).toBe(2);
     expect(stats.migraineDays).toBe(1);
     expect(stats.manageableCount).toBe(1);
-    expect(stats.severeCount).toBe(1);
     expect(stats.prostratingCount).toBe(1);
-    expect(stats.completelyProstratingCount).toBe(1);
-    // Highest severity wins for calendar day summary
+    // Highest pain type wins for calendar day summary
     const day = getDaySummary('2026-02-14', [a1, a2], []);
-    expect(day.highestSeverity).toBe('severe');
+    expect(day.highestSeverity).toBe('prostrating');
     expect(day.attacks.length).toBe(2);
     expect(day.hasProstrating).toBe(true);
-    expect(day.hasCompletelyProstrating).toBe(true);
   });
 
   it('never counts unrecorded days as confirmed migraine-free days', () => {

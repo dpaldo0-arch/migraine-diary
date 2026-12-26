@@ -169,9 +169,7 @@ export const MigraineCalendar: React.FC<MigraineCalendarProps> = ({
                         {summary.hasOngoing ? ' • Live' : ''}
                       </span>
                       {summary.hasProstrating && (
-                        <span className="calendar-pill prostrating">
-                          {summary.hasCompletelyProstrating ? 'CPRO' : 'PRO'}
-                        </span>
+                        <span className="calendar-pill prostrating">PRO</span>
                       )}
                     </>
                   ) : summary.confirmedMigraineFree ? (
@@ -197,12 +195,8 @@ export const MigraineCalendar: React.FC<MigraineCalendarProps> = ({
             Moderate [MOD] ({thresholds.manageableMax + 1}–{thresholds.moderateMax})
           </span>
           <span className="legend-item">
-            <span className="legend-swatch" style={{ background: 'var(--sev-severe-bg)', borderColor: 'var(--sev-severe-border)' }} />
-            Severe [SEV] ({thresholds.moderateMax + 1}–10)
-          </span>
-          <span className="legend-item">
-            <span className="legend-swatch" style={{ background: 'var(--sev-prostrating-solid)' }} />
-            Prostrating [PRO / CPRO]
+            <span className="legend-swatch" style={{ background: 'var(--sev-prostrating-bg)', borderColor: 'var(--sev-prostrating-border)' }} />
+            Prostrating [PRO] ({thresholds.moderateMax + 1}–10)
           </span>
           <span className="legend-item">
             <span className="legend-swatch" style={{ background: 'var(--sev-free-bg)', borderColor: 'var(--sev-free-border)' }} />

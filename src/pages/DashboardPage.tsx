@@ -80,7 +80,7 @@ export const DashboardPage: React.FC = () => {
         value: m.totalAttacks,
         manageable: m.manageableCount,
         moderate: m.moderateCount,
-        severe: m.severeCount,
+        prostrating: m.prostratingCount,
         unrated: m.unratedCount,
       };
     });
@@ -237,22 +237,10 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="kpi-card tone-severe">
-            <div className="kpi-label">Severe [SEV]</div>
-            <div className="kpi-value">{stats.severeCount}</div>
-            <div className="kpi-meta">Pain {settings.severityThresholds.moderateMax + 1}–10</div>
-          </div>
-
           <div className="kpi-card tone-prostrating">
-            <div className="kpi-label">Prostrating</div>
+            <div className="kpi-label">Prostrating [PRO]</div>
             <div className="kpi-value">{stats.prostratingCount}</div>
-            <div className="kpi-meta">Separate from pain scale</div>
-          </div>
-
-          <div className="kpi-card tone-prostrating">
-            <div className="kpi-label">Completely Prostrating</div>
-            <div className="kpi-value">{stats.completelyProstratingCount}</div>
-            <div className="kpi-meta">User-reported attribute</div>
+            <div className="kpi-meta">Pain {settings.severityThresholds.moderateMax + 1}–10</div>
           </div>
 
           <div className="kpi-card">
@@ -338,12 +326,13 @@ export const DashboardPage: React.FC = () => {
           ) : (
             <div className="stack-sm">
               {monthAttacks.map((a) => {
+                const displaySev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
                 const badgeCls =
-                  a.severity === 'severe'
-                    ? 'badge-severe'
-                    : a.severity === 'moderate'
+                  displaySev === 'prostrating'
+                    ? 'badge-prostrating'
+                    : displaySev === 'moderate'
                     ? 'badge-moderate'
-                    : a.severity === 'manageable'
+                    : displaySev === 'manageable'
                     ? 'badge-manageable'
                     : 'badge-neutral';
                 return (
@@ -360,11 +349,8 @@ export const DashboardPage: React.FC = () => {
                       </span>
                       <div className="row" style={{ gap: '0.3rem' }}>
                         <span className={`badge ${badgeCls}`}>
-                          [{severitySymbol(a.severity)}] {severityLabel(a.severity)}
+                          [{severitySymbol(displaySev)}] {severityLabel(displaySev)}
                         </span>
-                        {a.prostrating.isProstrating === 'yes' && (
-                          <span className="badge badge-prostrating">PRO</span>
-                        )}
                       </div>
                     </div>
                     <div className="text-xs text-secondary">
@@ -401,12 +387,12 @@ export const DashboardPage: React.FC = () => {
 
         <div className="card stack-sm">
           <div className="card-header" style={{ marginBottom: 0 }}>
-            <h2 className="card-title">{selectedYear} Severity Breakdown</h2>
-            <span className="text-xs text-muted">Prostrating tracked separately</span>
+            <h2 className="card-title">{selectedYear} Pain Type Breakdown</h2>
+            <span className="text-xs text-muted">Manageable, Moderate &amp; Prostrating</span>
           </div>
           <StackedSeverityChart
             data={yearMonthlySeries}
-            ariaLabel={`${selectedYear} monthly severity breakdown`}
+            ariaLabel={`${selectedYear} monthly pain type breakdown`}
           />
         </div>
       </div>

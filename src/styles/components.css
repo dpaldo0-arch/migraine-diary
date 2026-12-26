@@ -366,9 +366,10 @@
   border-color: var(--sev-moderate-solid);
   color: #ffffff;
 }
+.pain-btn.selected-prostrating,
 .pain-btn.selected-severe {
-  background-color: var(--sev-severe-solid);
-  border-color: var(--sev-severe-solid);
+  background-color: var(--sev-prostrating-solid);
+  border-color: var(--sev-prostrating-solid);
   color: #ffffff;
 }
 
@@ -480,9 +481,10 @@ html[data-theme='extra-dim'] .calendar-day.today {
   background-color: var(--sev-moderate-bg);
   border-color: var(--sev-moderate-border);
 }
+.calendar-day.status-prostrating,
 .calendar-day.status-severe {
-  background-color: var(--sev-severe-bg);
-  border-color: var(--sev-severe-border);
+  background-color: var(--sev-prostrating-bg);
+  border-color: var(--sev-prostrating-border);
 }
 .calendar-day.status-unrated {
   background-color: var(--bg-surface-alt);

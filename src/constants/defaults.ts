@@ -2,7 +2,7 @@ import type { AppSettings, MedicationPreset, ReliefOutcome } from '../types/mode
 
 export const APP_NAME = 'Migraine Diary';
 export const APP_TAGLINE = 'Track your attacks. Understand your patterns.';
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 export const DB_SCHEMA_VERSION = 1;
 export const REPORT_FOOTER_TEXT =
   'Patient-reported migraine diary. This report is not an independent medical diagnosis or disability determination.';
@@ -110,8 +110,8 @@ export const PAIN_DESCRIPTIONS: Record<number, string> = {
   5: 'Distracting',
   6: 'Moderately strong',
   7: 'Strong pain',
-  8: 'Severe',
-  9: 'Very severe',
+  8: 'Prostrating pain',
+  9: 'Very strong prostrating pain',
   10: 'Extreme / worst imaginable',
 };
 

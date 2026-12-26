@@ -401,7 +401,7 @@ export const SettingsPage: React.FC = () => {
             </button>
           </div>
         </div>
-        <p className="text-xs text-muted">Severe covers {moderateMax + 1}–10. Prostrating status always remains separate from pain intensity.</p>
+        <p className="text-xs text-muted">Pain types: Manageable (1–{manageableMax}), Moderate ({manageableMax + 1}–{moderateMax}), Prostrating ({moderateMax + 1}–10).</p>
       </section>
 
       {/* Demonstration Mode */}

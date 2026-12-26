@@ -80,10 +80,8 @@ export const AnalyticsPage: React.FC = () => {
         migraineDays: s.migraineDays,
         manageable: s.manageableCount,
         moderate: s.moderateCount,
-        severe: s.severeCount,
-        unrated: s.unratedCount,
         prostrating: s.prostratingCount,
-        completelyProstrating: s.completelyProstratingCount,
+        unrated: s.unratedCount,
         avgPain: s.avgPain ?? 0,
         hours: Number((s.totalMigraineMinutes / 60).toFixed(1)),
         workMissed: s.workHoursMissed,
@@ -158,9 +156,8 @@ export const AnalyticsPage: React.FC = () => {
           <div className="kpi-meta">{periodStats.unrecordedDays} unrecorded</div>
         </div>
         <div className="kpi-card tone-prostrating">
-          <div className="kpi-label">Prostrating</div>
+          <div className="kpi-label">Prostrating [PRO]</div>
           <div className="kpi-value">{periodStats.prostratingCount}</div>
-          <div className="kpi-meta">{periodStats.completelyProstratingCount} completely</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Avg Pain</div>
@@ -200,11 +197,11 @@ export const AnalyticsPage: React.FC = () => {
 
       <div className="grid-2">
         <div className="card stack-sm">
-          <h3 className="card-title">Severity Breakdown by Month</h3>
-          <StackedSeverityChart data={monthlySeries} ariaLabel="Severity breakdown by month" />
+          <h3 className="card-title">Pain Type Breakdown by Month</h3>
+          <StackedSeverityChart data={monthlySeries} ariaLabel="Pain type breakdown by month" />
         </div>
         <div className="card stack-sm">
-          <h3 className="card-title">Prostrating &amp; Completely Prostrating Attacks</h3>
+          <h3 className="card-title">Prostrating Attacks</h3>
           <SimpleBarChart
             data={monthlySeries.map((m) => ({ label: m.label, value: m.prostrating }))}
             barColor="var(--sev-prostrating-solid)"

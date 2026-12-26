@@ -13,13 +13,15 @@ export const AttackDetailModal: React.FC = () => {
   const a = viewingAttack;
 
   const badgeClass =
-    a.severity === 'severe'
-      ? 'badge-severe'
+    a.severity === 'prostrating' || a.prostrating.isProstrating === 'yes'
+      ? 'badge-prostrating'
       : a.severity === 'moderate'
       ? 'badge-moderate'
       : a.severity === 'manageable'
       ? 'badge-manageable'
       : 'badge-neutral';
+
+  const displaySev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Attack details ${a.code}`}>
@@ -29,13 +31,8 @@ export const AttackDetailModal: React.FC = () => {
             <div className="row" style={{ gap: '0.5rem' }}>
               <h2>{a.code}</h2>
               <span className={`badge ${badgeClass}`}>
-                [{severitySymbol(a.severity)}] {severityLabel(a.severity)}
+                [{severitySymbol(displaySev)}] {severityLabel(displaySev)}
               </span>
-              {a.prostrating.isProstrating === 'yes' && (
-                <span className="badge badge-prostrating">
-                  {a.prostrating.isCompletelyProstrating === 'yes' ? 'Completely Prostrating' : 'Prostrating'}
-                </span>
-              )}
               {a.isOngoing && <span className="badge badge-teal">Ongoing</span>}
               {a.isEstimated && <span className="badge badge-neutral">Estimated</span>}
             </div>
@@ -217,10 +214,6 @@ export const AttackDetailModal: React.FC = () => {
                 <div>
                   <strong>Prostrating:</strong>{' '}
                   {a.prostrating.isProstrating ? a.prostrating.isProstrating.toUpperCase() : 'Not recorded'}
-                </div>
-                <div>
-                  <strong>Completely prostrating:</strong>{' '}
-                  {a.prostrating.isCompletelyProstrating ? a.prostrating.isCompletelyProstrating.toUpperCase() : 'Not recorded'}
                 </div>
                 <div>
                   <strong>Required stopping activities:</strong> {a.prostrating.requiredStoppingActivities ? 'Yes' : 'No'}

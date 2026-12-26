@@ -119,7 +119,20 @@ export async function initializeDatabaseDefaults(dbName: string = currentDbName)
 export async function getAllAttacks(): Promise<MigraineAttack[]> {
   const db = await getDB();
   const list = await db.getAll('attacks');
-  return list.sort((a, b) => b.startTimestamp - a.startTimestamp);
+  return list
+    .map((a) => {
+      const legacySev = (a.severity as string) === 'severe';
+      const legacyOverride = (a.severityOverride as string | null) === 'severe';
+      if (legacySev || legacyOverride) {
+        return {
+          ...a,
+          severity: legacySev ? ('prostrating' as const) : a.severity,
+          severityOverride: legacyOverride ? ('prostrating' as const) : a.severityOverride,
+        };
+      }
+      return a;
+    })
+    .sort((a, b) => b.startTimestamp - a.startTimestamp);
 }
 
 export async function saveAttack(attack: MigraineAttack): Promise<{ saved: MigraineAttack; duplicatePrevented: boolean }> {

@@ -2,7 +2,7 @@ export type ThemeMode = 'light' | 'dark' | 'system' | 'extra-dim';
 export type TextSize = 'normal' | 'large' | 'xlarge';
 export type DateFormat = 'MM/DD/YYYY' | 'DD/MM/YYYY' | 'YYYY-MM-DD';
 export type TimeFormat = '12h' | '24h';
-export type SeverityLevel = 'manageable' | 'moderate' | 'severe' | 'unrated';
+export type SeverityLevel = 'manageable' | 'moderate' | 'prostrating' | 'unrated';
 export type TriState = 'yes' | 'no' | 'unsure';
 export type ReliefOutcome =
   | 'complete'
@@ -240,10 +240,8 @@ export interface PeriodStats {
   totalDaysInPeriod: number;
   manageableCount: number;
   moderateCount: number;
-  severeCount: number;
-  unratedCount: number;
   prostratingCount: number;
-  completelyProstratingCount: number;
+  unratedCount: number;
   ongoingCount: number;
   avgPain: number | null;
   painSampleCount: number;
