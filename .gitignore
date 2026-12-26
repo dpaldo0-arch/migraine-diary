@@ -1,0 +1,39 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Android / Keystores / Local build artifacts
+android-native/build/
+android-native/assets/
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+*.p12
+*.keystore
+*.jks
+*.idsig
+release/Android/*.apk
+release/Android/*.idsig
+

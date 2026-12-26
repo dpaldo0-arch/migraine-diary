@@ -1,0 +1,77 @@
+/* Print Styles for US Letter Medical Reports */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 0.5in;
+  }
+
+  html,
+  body,
+  html[data-theme='dark'],
+  html[data-theme='extra-dim'] {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 10.5pt !important;
+  }
+
+  .sidebar,
+  .topbar,
+  .bottom-nav,
+  .demo-banner,
+  .timer-banner,
+  .no-print,
+  .toast-container,
+  .modal-backdrop {
+    display: none !important;
+  }
+
+  .main-wrapper {
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+
+  .main-content {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  .data-table th {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    position: static !important;
+  }
+
+  .data-table tr {
+    break-inside: avoid;
+  }
+
+  .calendar-day {
+    border: 1px solid #94a3b8 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-footer {
+    margin-top: 1.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #94a3b8;
+    font-size: 8.5pt;
+    color: #475569;
+    text-align: center;
+  }
+}
+
+.print-only {
+  display: none;
+}

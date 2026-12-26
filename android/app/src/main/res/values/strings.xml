@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Migraine Diary</string>
+    <string name="title_activity_main">Migraine Diary</string>
+    <string name="package_name">org.migrainediary.app</string>
+    <string name="custom_url_scheme">org.migrainediary.app</string>
+</resources>
