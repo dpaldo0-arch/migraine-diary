@@ -40,6 +40,8 @@ describe('PDF report generation', () => {
     expect(pdfStr).not.toContain('Completely Prostrating');
     expect(pdfStr).toContain('Mild Attacks [MLD]');
     expect(pdfStr).toContain('Prostrating Attacks [PRO]');
+    expect(pdfStr).toContain('Clinician & Examiner Quick-Review');
+    expect(pdfStr).toContain('One-Glance Chronological Attack Log');
   });
 
   it('generates Last 3 Months and Last 6 Months medical summary PDFs', () => {

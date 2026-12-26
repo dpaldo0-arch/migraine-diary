@@ -554,6 +554,97 @@ function renderMonthlySection(
   }
 }
 
+function renderExaminerQuickSummary(
+  doc: jsPDF,
+  periodAttacks: MigraineAttack[],
+  monthsCovered: number,
+  prostratingCount: number,
+  workHoursMissed: number,
+  settings: AppSettings,
+  periodTitle: string,
+  startY: number,
+): number {
+  const pw = doc.internal.pageSize.getWidth();
+  const maxW = pw - 72;
+  let y = ensureSpace(doc, startY, 150);
+
+  const stoppedCount = periodAttacks.filter((a) => a.prostrating.requiredStoppingActivities).length;
+  const layDownCount = periodAttacks.filter(
+    (a) => a.prostrating.requiredLyingDown || a.functionalImpairment.impacts.includes('Needed to lie down'),
+  ).length;
+  const workAffectedCount = periodAttacks.filter(
+    (a) =>
+      (a.functionalImpairment.workHoursMissed ?? 0) > 0 ||
+      a.functionalImpairment.impacts.some((i) => i.toLowerCase().includes('work')),
+  ).length;
+
+  const avgAttacksPerMo = monthsCovered > 0 ? (periodAttacks.length / monthsCovered).toFixed(1) : '—';
+  const avgProsPerMo = monthsCovered > 0 ? (prostratingCount / monthsCovered).toFixed(1) : '—';
+
+  doc.setFillColor(...NAVY);
+  doc.rect(36, y, maxW, 20, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text(`Clinician & Examiner Quick-Review — ${periodTitle}`, 44, y + 13);
+  y += 22;
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: 36, right: 36 },
+    theme: 'grid',
+    styles: { fontSize: 7.9, cellPadding: 4, textColor: [30, 41, 59] },
+    columnStyles: {
+      0: { fontStyle: 'bold', cellWidth: 165 },
+      1: { cellWidth: 105 },
+      2: { fontStyle: 'bold', cellWidth: 165 },
+      3: { cellWidth: 105 },
+    },
+    body: [
+      ['Total Attacks (Avg / Month)', `${periodAttacks.length} (${avgAttacksPerMo}/mo)`, 'Prostrating Attacks [PRO] (Avg / Mo)', `${prostratingCount} (${avgProsPerMo}/mo)`],
+      ['Attacks Requiring Lying Down', `${layDownCount} of ${periodAttacks.length}`, 'Stopped Normal Activities', `${stoppedCount} of ${periodAttacks.length}`],
+      ['Attacks Affecting Work', `${workAffectedCount} of ${periodAttacks.length}`, 'Total Work Hours Missed', `${workHoursMissed.toFixed(1)} hours`],
+    ],
+  });
+  y = getLastTableY(doc, y + 70) + 12;
+
+  if (periodAttacks.length > 0) {
+    y = ensureSpace(doc, y, 70);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.2);
+    doc.setTextColor(...NAVY);
+    doc.text('One-Glance Chronological Attack Log (All Recorded Attacks in Period)', 36, y);
+    y += 6;
+
+    const sorted = [...periodAttacks].sort((a, b) => a.startTimestamp - b.startTimestamp);
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 36, right: 36, bottom: 44 },
+      theme: 'striped',
+      styles: { fontSize: 6.9, cellPadding: 3, textColor: [30, 41, 59] },
+      headStyles: { fillColor: TEAL, textColor: [255, 255, 255], fontStyle: 'bold' },
+      head: [['Date', 'Time', 'Dur.', 'Pain', 'Pain Type', 'Lie Down', 'Stopped Act.', 'Work Missed']],
+      body: sorted.map((a) => {
+        const effSev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
+        const layDown = a.prostrating.requiredLyingDown || a.functionalImpairment.impacts.includes('Needed to lie down');
+        return [
+          formatDate(a.startDate, settings.dateFormat),
+          `${formatTime(a.startTime, settings.timeFormat)}${a.endTime ? `–${formatTime(a.endTime, settings.timeFormat)}` : a.isOngoing ? ' (Live)' : ''}`,
+          a.isOngoing ? 'Live' : formatDuration(a.durationMinutes),
+          a.painPeak !== null ? `${a.painPeak}/10` : '—',
+          `[${severitySymbol(effSev)}] ${severityLabel(effSev)}`,
+          layDown ? 'Yes' : 'No',
+          a.prostrating.requiredStoppingActivities ? 'Yes' : 'No',
+          a.functionalImpairment.workHoursMissed ? `${a.functionalImpairment.workHoursMissed}h` : '—',
+        ];
+      }),
+    });
+    y = getLastTableY(doc, y + 60) + 12;
+  }
+
+  return y;
+}
+
 export function generatePdfReport(
   attacks: MigraineAttack[],
   checkIns: DailyCheckIn[],
@@ -756,6 +847,18 @@ export function generatePdfReport(
     doc.setTextColor(...SLATE);
     doc.text('*Months marked 0* had no recorded attacks or confirmed migraine-free days (unrecorded).', 36, tableEndY);
 
+    const yearAttacks = attacks.filter((a) => attackOverlapsRange(a, yearRange.startDate, yearRange.endDate));
+    renderExaminerQuickSummary(
+      doc,
+      yearAttacks,
+      12,
+      yearStats.prostratingCount,
+      yearStats.workHoursMissed,
+      settings,
+      `Calendar Year ${options.year}`,
+      tableEndY + 14,
+    );
+
     // Individual Monthly Sections (all 12 months)
     if (options.type === 'annual_full') {
       for (let m = 0; m < 12; m++) {
@@ -901,8 +1004,20 @@ export function generatePdfReport(
         value: calculateMonthStats(attacks, checkIns, item.year, item.monthIndex0).totalAttacks,
       }));
       y = ensureSpace(doc, y, 160);
-      drawVectorBarChart(doc, 36, y, maxW, 145, `Monthly Migraine Attack Frequency (${monthCount} Months)`, bars);
+      y = drawVectorBarChart(doc, 36, y, maxW, 145, `Monthly Migraine Attack Frequency (${monthCount} Months)`, bars);
     }
+
+    const windowAttacks = attacks.filter((a) => attackOverlapsRange(a, firstRange.startDate, lastRange.endDate));
+    renderExaminerQuickSummary(
+      doc,
+      windowAttacks,
+      monthCount,
+      periodStats.prostratingCount,
+      periodStats.workHoursMissed,
+      settings,
+      periodLabel,
+      y + 8,
+    );
 
     // Individual monthly sections for each month in the window
     for (const item of monthsList) {
