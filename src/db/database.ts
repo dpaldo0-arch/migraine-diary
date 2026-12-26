@@ -121,13 +121,15 @@ export async function getAllAttacks(): Promise<MigraineAttack[]> {
   const list = await db.getAll('attacks');
   return list
     .map((a) => {
-      const legacySev = (a.severity as string) === 'severe';
-      const legacyOverride = (a.severityOverride as string | null) === 'severe';
-      if (legacySev || legacyOverride) {
+      const mapLegacy = (val: string | null | undefined) =>
+        val === 'mild' ? 'manageable' : val === 'prostrating' ? 'severe' : val;
+      const nextSev = mapLegacy(a.severity as string) as MigraineAttack['severity'];
+      const nextOverride = a.severityOverride ? (mapLegacy(a.severityOverride as string) as MigraineAttack['severityOverride']) : null;
+      if (nextSev !== a.severity || nextOverride !== a.severityOverride) {
         return {
           ...a,
-          severity: legacySev ? ('prostrating' as const) : a.severity,
-          severityOverride: legacyOverride ? ('prostrating' as const) : a.severityOverride,
+          severity: nextSev,
+          severityOverride: nextOverride,
         };
       }
       return a;
@@ -207,12 +209,11 @@ export async function getSettings(): Promise<AppSettings> {
   const db = await getDB();
   const s = await db.get('settings', 'app-settings');
   if (s) {
-    if (s.severityThresholds && (s.severityThresholds as Partial<typeof s.severityThresholds>).mildMax === undefined) {
+    if (s.severityThresholds && 'mildMax' in (s.severityThresholds as unknown as Record<string, unknown>)) {
       const upgraded: AppSettings = {
         ...s,
         severityThresholds: {
-          manageableMax: 2,
-          mildMax: 5,
+          manageableMax: 5,
           moderateMax: s.severityThresholds.moderateMax ?? 7,
         },
       };

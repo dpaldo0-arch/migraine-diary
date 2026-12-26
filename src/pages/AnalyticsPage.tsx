@@ -79,8 +79,8 @@ export const AnalyticsPage: React.FC = () => {
         attacks: s.totalAttacks,
         migraineDays: s.migraineDays,
         manageable: s.manageableCount,
-        mild: s.mildCount,
         moderate: s.moderateCount,
+        severe: s.severeCount,
         prostrating: s.prostratingCount,
         unrated: s.unratedCount,
         avgPain: s.avgPain ?? 0,
@@ -159,6 +159,7 @@ export const AnalyticsPage: React.FC = () => {
         <div className="kpi-card tone-prostrating">
           <div className="kpi-label">Prostrating [PRO]</div>
           <div className="kpi-value">{periodStats.prostratingCount}</div>
+          <div className="kpi-meta">Marked Yes (VA terms)</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Avg Pain</div>
@@ -198,11 +199,11 @@ export const AnalyticsPage: React.FC = () => {
 
       <div className="grid-2">
         <div className="card stack-sm">
-          <h3 className="card-title">Pain Type Breakdown by Month</h3>
-          <StackedSeverityChart data={monthlySeries} ariaLabel="Pain type breakdown by month" />
+          <h3 className="card-title">Severity Breakdown by Month</h3>
+          <StackedSeverityChart data={monthlySeries} ariaLabel="Severity breakdown by month" />
         </div>
         <div className="card stack-sm">
-          <h3 className="card-title">Prostrating Attacks</h3>
+          <h3 className="card-title">Prostrating Attacks (VA Terms)</h3>
           <SimpleBarChart
             data={monthlySeries.map((m) => ({ label: m.label, value: m.prostrating }))}
             barColor="var(--sev-prostrating-solid)"

@@ -191,16 +191,16 @@ export const MigraineCalendar: React.FC<MigraineCalendarProps> = ({
             Manageable [M] (1–{thresholds.manageableMax})
           </span>
           <span className="legend-item">
-            <span className="legend-swatch" style={{ background: 'var(--sev-mild-bg)', borderColor: 'var(--sev-mild-border)' }} />
-            Mild [MLD] ({thresholds.manageableMax + 1}–{thresholds.mildMax})
-          </span>
-          <span className="legend-item">
             <span className="legend-swatch" style={{ background: 'var(--sev-moderate-bg)', borderColor: 'var(--sev-moderate-border)' }} />
-            Moderate [MOD] ({thresholds.mildMax + 1}–{thresholds.moderateMax})
+            Moderate [MOD] ({thresholds.manageableMax + 1}–{thresholds.moderateMax})
           </span>
           <span className="legend-item">
-            <span className="legend-swatch" style={{ background: 'var(--sev-prostrating-bg)', borderColor: 'var(--sev-prostrating-border)' }} />
-            Prostrating [PRO] ({thresholds.moderateMax + 1}–10)
+            <span className="legend-swatch" style={{ background: 'var(--sev-severe-bg)', borderColor: 'var(--sev-severe-border)' }} />
+            Severe [SEV] ({thresholds.moderateMax + 1}–10)
+          </span>
+          <span className="legend-item">
+            <span className="legend-swatch" style={{ background: 'var(--sev-prostrating-solid)' }} />
+            Prostrating [PRO] (VA Terms)
           </span>
           <span className="legend-item">
             <span className="legend-swatch" style={{ background: 'var(--sev-free-bg)', borderColor: 'var(--sev-free-border)' }} />

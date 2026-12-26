@@ -92,22 +92,21 @@ function makeAttack(overrides: Partial<MigraineAttack>): MigraineAttack {
 }
 
 describe('Severity classification & leap years', () => {
-  it('classifies default thresholds 1-2 manageable, 3-5 mild, 6-7 moderate, 8-10 prostrating, null unrated', () => {
+  it('classifies default thresholds 1-5 manageable, 6-7 moderate, 8-10 severe, null unrated', () => {
     expect(classifySeverity(1)).toBe('manageable');
-    expect(classifySeverity(2)).toBe('manageable');
-    expect(classifySeverity(3)).toBe('mild');
-    expect(classifySeverity(5)).toBe('mild');
+    expect(classifySeverity(5)).toBe('manageable');
     expect(classifySeverity(6)).toBe('moderate');
     expect(classifySeverity(7)).toBe('moderate');
-    expect(classifySeverity(8)).toBe('prostrating');
-    expect(classifySeverity(10)).toBe('prostrating');
+    expect(classifySeverity(8)).toBe('severe');
+    expect(classifySeverity(10)).toBe('severe');
     expect(classifySeverity(null)).toBe('unrated');
   });
 
-  it('supports custom thresholds, manual overrides, and legacy severe mapping', () => {
-    expect(classifySeverity(4, { manageableMax: 2, mildMax: 3, moderateMax: 6 })).toBe('moderate');
-    expect(classifySeverity(9, { manageableMax: 2, mildMax: 5, moderateMax: 7 }, 'manageable')).toBe('manageable');
-    expect(classifySeverity(5, { manageableMax: 2, mildMax: 5, moderateMax: 7 }, 'severe')).toBe('prostrating');
+  it('supports custom thresholds, manual overrides, and legacy mild/prostrating mapping', () => {
+    expect(classifySeverity(4, { manageableMax: 3, moderateMax: 6 })).toBe('moderate');
+    expect(classifySeverity(9, { manageableMax: 5, moderateMax: 7 }, 'manageable')).toBe('manageable');
+    expect(classifySeverity(5, { manageableMax: 5, moderateMax: 7 }, 'mild')).toBe('manageable');
+    expect(classifySeverity(5, { manageableMax: 5, moderateMax: 7 }, 'prostrating')).toBe('severe');
   });
 
   it('detects leap years accurately', () => {
@@ -158,7 +157,7 @@ describe('Boundary handling & overlapping intervals', () => {
 });
 
 describe('Medical statistics accuracy', () => {
-  it('separates multiple attacks on one day from unique migraine days', () => {
+  it('separates multiple attacks on one day from unique migraine days and tracks prostrating separately', () => {
     const a1 = makeAttack({ id: '1', startDate: '2026-02-14', startTime: '08:00', endTime: '11:00', painPeak: 4 });
     const a2 = makeAttack({
       id: '2',
@@ -168,7 +167,7 @@ describe('Medical statistics accuracy', () => {
       painPeak: 9,
       prostrating: {
         isProstrating: 'yes',
-        isCompletelyProstrating: 'yes',
+        isCompletelyProstrating: null,
         requiredStoppingActivities: true,
         requiredLyingDown: true,
         ordinaryActivitiesImpossible: true,
@@ -179,11 +178,12 @@ describe('Medical statistics accuracy', () => {
     const stats = calculateMonthStats([a1, a2], [], 2026, 1);
     expect(stats.totalAttacks).toBe(2);
     expect(stats.migraineDays).toBe(1);
-    expect(stats.mildCount).toBe(1);
+    expect(stats.manageableCount).toBe(1);
+    expect(stats.severeCount).toBe(1);
     expect(stats.prostratingCount).toBe(1);
-    // Highest pain type wins for calendar day summary
+    // Highest severity stays 'severe' and prostrating flag is separate
     const day = getDaySummary('2026-02-14', [a1, a2], []);
-    expect(day.highestSeverity).toBe('prostrating');
+    expect(day.highestSeverity).toBe('severe');
     expect(day.attacks.length).toBe(2);
     expect(day.hasProstrating).toBe(true);
   });

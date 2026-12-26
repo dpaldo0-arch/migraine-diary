@@ -80,9 +80,8 @@ export const SimpleBarChart: React.FC<{
 export interface StackedDatum {
   label: string;
   manageable: number;
-  mild: number;
   moderate: number;
-  prostrating: number;
+  severe: number;
   unrated?: number;
 }
 
@@ -91,8 +90,8 @@ export const StackedSeverityChart: React.FC<{
   height?: number;
   ariaLabel: string;
 }> = ({ data, height = 220, ariaLabel }) => {
-  const max = Math.max(1, ...data.map((d) => d.manageable + d.mild + d.moderate + d.prostrating + (d.unrated || 0)));
-  const hasAny = data.some((d) => d.manageable + d.mild + d.moderate + d.prostrating + (d.unrated || 0) > 0);
+  const max = Math.max(1, ...data.map((d) => d.manageable + d.moderate + d.severe + (d.unrated || 0)));
+  const hasAny = data.some((d) => d.manageable + d.moderate + d.severe + (d.unrated || 0) > 0);
   const width = 640;
   const padLeft = 36;
   const padRight = 14;
@@ -109,7 +108,7 @@ export const StackedSeverityChart: React.FC<{
       <div className="chart-container">
         {!hasAny ? (
           <div className="text-muted text-sm" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
-            No pain type data for this period.
+            No severity data for this period.
           </div>
         ) : (
           <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel}>
@@ -128,13 +127,12 @@ export const StackedSeverityChart: React.FC<{
               const x = padLeft + i * slotW + (slotW - barW) / 2;
               const segs = [
                 { val: d.manageable, fill: 'var(--sev-manageable-solid)', label: 'Manageable' },
-                { val: d.mild, fill: 'var(--sev-mild-solid)', label: 'Mild' },
                 { val: d.moderate, fill: 'var(--sev-moderate-solid)', label: 'Moderate' },
-                { val: d.prostrating, fill: 'var(--sev-prostrating-solid)', label: 'Prostrating' },
+                { val: d.severe, fill: 'var(--sev-severe-solid)', label: 'Severe' },
                 { val: d.unrated || 0, fill: 'var(--sev-none-solid)', label: 'Unrated' },
               ];
               let yCursor = padTop + innerH;
-              const total = d.manageable + d.mild + d.moderate + d.prostrating + (d.unrated || 0);
+              const total = d.manageable + d.moderate + d.severe + (d.unrated || 0);
               return (
                 <g key={d.label}>
                   {segs.map((s) => {
@@ -168,13 +166,10 @@ export const StackedSeverityChart: React.FC<{
           <span className="legend-swatch" style={{ background: 'var(--sev-manageable-solid)' }} /> Manageable [M]
         </span>
         <span className="legend-item">
-          <span className="legend-swatch" style={{ background: 'var(--sev-mild-solid)' }} /> Mild [MLD]
-        </span>
-        <span className="legend-item">
           <span className="legend-swatch" style={{ background: 'var(--sev-moderate-solid)' }} /> Moderate [MOD]
         </span>
         <span className="legend-item">
-          <span className="legend-swatch" style={{ background: 'var(--sev-prostrating-solid)' }} /> Prostrating [PRO]
+          <span className="legend-swatch" style={{ background: 'var(--sev-severe-solid)' }} /> Severe [SEV]
         </span>
         <span className="legend-item">
           <span className="legend-swatch" style={{ background: 'var(--sev-none-solid)' }} /> Unrated [?]

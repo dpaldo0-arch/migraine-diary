@@ -31,8 +31,8 @@ import { buildAttacksCsv, triggerBrowserDownload } from '../utils/export';
 type DiaryFilter =
   | 'all'
   | 'manageable'
-  | 'mild'
   | 'moderate'
+  | 'severe'
   | 'prostrating'
   | 'ongoing'
   | 'work_school';
@@ -88,11 +88,10 @@ export const DiaryPage: React.FC = () => {
     const q = searchQuery.trim().toLowerCase();
     return monthAttacks
       .filter((a) => {
-        const effSev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
-        if (filterType === 'manageable' && effSev !== 'manageable') return false;
-        if (filterType === 'mild' && effSev !== 'mild') return false;
-        if (filterType === 'moderate' && effSev !== 'moderate') return false;
-        if (filterType === 'prostrating' && effSev !== 'prostrating') return false;
+        if (filterType === 'manageable' && a.severity !== 'manageable') return false;
+        if (filterType === 'moderate' && a.severity !== 'moderate') return false;
+        if (filterType === 'severe' && a.severity !== 'severe') return false;
+        if (filterType === 'prostrating' && a.prostrating.isProstrating !== 'yes') return false;
         if (filterType === 'ongoing' && !a.isOngoing) return false;
         if (
           filterType === 'work_school' &&
@@ -241,9 +240,9 @@ export const DiaryPage: React.FC = () => {
           <select className="select" style={{ width: 'auto' }} value={filterType} onChange={(e) => setFilterType(e.target.value as DiaryFilter)}>
             <option value="all">All attacks</option>
             <option value="manageable">Manageable</option>
-            <option value="mild">Mild</option>
             <option value="moderate">Moderate</option>
-            <option value="prostrating">Prostrating</option>
+            <option value="severe">Severe</option>
+            <option value="prostrating">Prostrating (VA Terms)</option>
             <option value="ongoing">Ongoing</option>
             <option value="work_school">Affecting work or school</option>
           </select>
@@ -330,7 +329,8 @@ export const DiaryPage: React.FC = () => {
                   <th>Medications</th>
                   <th>Relief</th>
                   <th>Pain</th>
-                  <th>Pain Type</th>
+                  <th>Severity</th>
+                  <th>Prostrating</th>
                   <th>Functional Impact</th>
                   <th>Remarks</th>
                   <th className="no-print">Actions</th>
@@ -338,17 +338,22 @@ export const DiaryPage: React.FC = () => {
               </thead>
               <tbody>
                 {filtered.map((a) => {
-                  const displaySev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
                   const badgeCls =
-                    displaySev === 'prostrating'
-                      ? 'badge-prostrating'
-                      : displaySev === 'moderate'
+                    a.severity === 'severe'
+                      ? 'badge-severe'
+                      : a.severity === 'moderate'
                       ? 'badge-moderate'
-                      : displaySev === 'mild'
-                      ? 'badge-mild'
-                      : displaySev === 'manageable'
+                      : a.severity === 'manageable'
                       ? 'badge-manageable'
                       : 'badge-neutral';
+                  const proLabel =
+                    a.prostrating.isProstrating === 'yes'
+                      ? 'Yes'
+                      : a.prostrating.isProstrating === 'no'
+                      ? 'No'
+                      : a.prostrating.isProstrating === 'unsure'
+                      ? 'Unsure'
+                      : '—';
                   return (
                     <tr key={a.id}>
                       <td style={{ whiteSpace: 'nowrap' }}>
@@ -371,8 +376,15 @@ export const DiaryPage: React.FC = () => {
                       <td className="tabular">{a.painPeak !== null ? `${a.painPeak}/10` : '—'}</td>
                       <td>
                         <span className={`badge ${badgeCls}`}>
-                          [{severitySymbol(displaySev)}] {severityLabel(displaySev)}
+                          [{severitySymbol(a.severity)}] {severityLabel(a.severity)}
                         </span>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {a.prostrating.isProstrating === 'yes' ? (
+                          <span className="badge badge-prostrating">[PRO] Yes</span>
+                        ) : (
+                          <span className="text-xs text-muted">{proLabel}</span>
+                        )}
                       </td>
                       <td style={{ maxWidth: 170 }}>
                         {a.functionalImpairment.impacts.join(', ') || '—'}
@@ -420,15 +432,12 @@ export const DiaryPage: React.FC = () => {
           {/* Mobile Expandable Cards */}
           <div className="stack-sm mobile-only">
             {filtered.map((a) => {
-              const displaySev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
               const badgeCls =
-                displaySev === 'prostrating'
-                  ? 'badge-prostrating'
-                  : displaySev === 'moderate'
+                a.severity === 'severe'
+                  ? 'badge-severe'
+                  : a.severity === 'moderate'
                   ? 'badge-moderate'
-                  : displaySev === 'mild'
-                  ? 'badge-mild'
-                  : displaySev === 'manageable'
+                  : a.severity === 'manageable'
                   ? 'badge-manageable'
                   : 'badge-neutral';
               return (
@@ -440,10 +449,13 @@ export const DiaryPage: React.FC = () => {
                       </strong>
                       <div className="text-xs text-muted text-mono">{a.code}</div>
                     </div>
-                    <div className="row" style={{ gap: '0.3rem' }}>
+                    <div className="row" style={{ gap: '0.3rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                       <span className={`badge ${badgeCls}`}>
-                        [{severitySymbol(displaySev)}] {severityLabel(displaySev)} • {a.painPeak ?? '—'}/10
+                        [{severitySymbol(a.severity)}] {severityLabel(a.severity)} • {a.painPeak ?? '—'}/10
                       </span>
+                      {a.prostrating.isProstrating === 'yes' && (
+                        <span className="badge badge-prostrating">[PRO]</span>
+                      )}
                     </div>
                   </div>
                   <div className="text-xs text-secondary">

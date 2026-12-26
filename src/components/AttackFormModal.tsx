@@ -193,7 +193,7 @@ function formStateFromAttack(a: MigraineAttack): FormState {
 const PainScalePicker: React.FC<{
   value: number | null;
   onChange: (val: number | null) => void;
-  thresholds: { manageableMax: number; mildMax: number; moderateMax: number };
+  thresholds: { manageableMax: number; moderateMax: number };
   label: string;
 }> = ({ value, onChange, thresholds, label }) => {
   return (
@@ -210,11 +210,9 @@ const PainScalePicker: React.FC<{
           const cls = isSelected
             ? num <= thresholds.manageableMax
               ? 'selected-manageable'
-              : num <= thresholds.mildMax
-              ? 'selected-mild'
               : num <= thresholds.moderateMax
               ? 'selected-moderate'
-              : 'selected-prostrating'
+              : 'selected-severe'
             : '';
           return (
             <button
@@ -743,6 +741,27 @@ export const AttackFormModal: React.FC = () => {
                 thresholds={settings.severityThresholds}
               />
 
+              <div className="form-field" style={{ padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'var(--sev-prostrating-bg)', border: '1px solid var(--sev-prostrating-border)' }}>
+                <span className="form-label" style={{ color: 'var(--sev-prostrating-text)' }}>
+                  Do you count this attack as Prostrating according to VA terms?
+                </span>
+                <span className="form-hint" style={{ marginBottom: '0.25rem' }}>
+                  VA terms generally describe a prostrating attack as severe enough to force you to stop ordinary activities and rest or lie down.
+                </span>
+                <div className="row" role="group" aria-label="Prostrating according to VA terms">
+                  {(['yes', 'no', 'unsure'] as TriState[]).map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`chip ${form.isProstrating === val ? 'selected' : ''}`}
+                      onClick={() => setForm((p) => ({ ...p, isProstrating: p.isProstrating === val ? null : val }))}
+                    >
+                      {val.charAt(0).toUpperCase() + val.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="form-field">
                 <label className="form-label" htmlFor="ql-remarks">Short remarks (optional)</label>
                 <textarea
@@ -902,7 +921,7 @@ export const AttackFormModal: React.FC = () => {
 
                     <div className="grid-2">
                       <div className="form-field">
-                        <label className="form-label" htmlFor="atk-severity">Pain type</label>
+                        <label className="form-label" htmlFor="atk-severity">Severity</label>
                         <select
                           id="atk-severity"
                           className="select"
@@ -916,11 +935,30 @@ export const AttackFormModal: React.FC = () => {
                         >
                           <option value="auto">Automatic from pain ({severityLabel(previewSeverity)})</option>
                           <option value="manageable">Manageable</option>
-                          <option value="mild">Mild</option>
                           <option value="moderate">Moderate</option>
-                          <option value="prostrating">Prostrating</option>
+                          <option value="severe">Severe</option>
                         </select>
-                        <span className="form-hint">Pain types: Manageable, Mild, Moderate, or Prostrating.</span>
+                        <span className="form-hint">Severity: Manageable, Moderate, or Severe.</span>
+                      </div>
+
+                      <div className="form-field" style={{ padding: '0.65rem 0.75rem', borderRadius: 'var(--radius-md)', background: 'var(--sev-prostrating-bg)', border: '1px solid var(--sev-prostrating-border)' }}>
+                        <span className="form-label" style={{ color: 'var(--sev-prostrating-text)' }}>
+                          Do you count this attack as Prostrating according to VA terms?
+                        </span>
+                        <div className="row" role="group" aria-label="Prostrating according to VA terms">
+                          {(['yes', 'no', 'unsure'] as TriState[]).map((val) => (
+                            <button
+                              key={val}
+                              type="button"
+                              id={`btn-va-prostrating-${val}`}
+                              className={`chip ${form.isProstrating === val ? 'selected' : ''}`}
+                              onClick={() => setForm((p) => ({ ...p, isProstrating: p.isProstrating === val ? null : val }))}
+                            >
+                              {val.charAt(0).toUpperCase() + val.slice(1)}
+                            </button>
+                          ))}
+                        </div>
+                        <span className="form-hint">Tracked separately from severity. Never auto-classified.</span>
                       </div>
                     </div>
                   </div>
@@ -1445,7 +1483,7 @@ export const AttackFormModal: React.FC = () => {
                     </div>
 
                     <div className="form-field">
-                      <span className="form-label">Was the attack prostrating?</span>
+                      <span className="form-label">Do you count this attack as Prostrating according to VA terms?</span>
                       <div className="row">
                         {(['yes', 'no', 'unsure'] as TriState[]).map((val) => (
                           <button

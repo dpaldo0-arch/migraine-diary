@@ -79,9 +79,8 @@ export const DashboardPage: React.FC = () => {
         label,
         value: m.totalAttacks,
         manageable: m.manageableCount,
-        mild: m.mildCount,
         moderate: m.moderateCount,
-        prostrating: m.prostratingCount,
+        severe: m.severeCount,
         unrated: m.unratedCount,
       };
     });
@@ -230,26 +229,24 @@ export const DashboardPage: React.FC = () => {
             <div className="kpi-meta">Pain 1–{settings.severityThresholds.manageableMax}</div>
           </div>
 
-          <div className="kpi-card tone-mild">
-            <div className="kpi-label">Mild [MLD]</div>
-            <div className="kpi-value">{stats.mildCount}</div>
-            <div className="kpi-meta">
-              Pain {settings.severityThresholds.manageableMax + 1}–{settings.severityThresholds.mildMax}
-            </div>
-          </div>
-
           <div className="kpi-card tone-moderate">
             <div className="kpi-label">Moderate [MOD]</div>
             <div className="kpi-value">{stats.moderateCount}</div>
             <div className="kpi-meta">
-              Pain {settings.severityThresholds.mildMax + 1}–{settings.severityThresholds.moderateMax}
+              Pain {settings.severityThresholds.manageableMax + 1}–{settings.severityThresholds.moderateMax}
             </div>
+          </div>
+
+          <div className="kpi-card tone-severe">
+            <div className="kpi-label">Severe [SEV]</div>
+            <div className="kpi-value">{stats.severeCount}</div>
+            <div className="kpi-meta">Pain {settings.severityThresholds.moderateMax + 1}–10</div>
           </div>
 
           <div className="kpi-card tone-prostrating">
             <div className="kpi-label">Prostrating [PRO]</div>
             <div className="kpi-value">{stats.prostratingCount}</div>
-            <div className="kpi-meta">Pain {settings.severityThresholds.moderateMax + 1}–10</div>
+            <div className="kpi-meta">Marked Yes (VA terms)</div>
           </div>
 
           <div className="kpi-card">
@@ -335,15 +332,12 @@ export const DashboardPage: React.FC = () => {
           ) : (
             <div className="stack-sm">
               {monthAttacks.map((a) => {
-                const displaySev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
                 const badgeCls =
-                  displaySev === 'prostrating'
-                    ? 'badge-prostrating'
-                    : displaySev === 'moderate'
+                  a.severity === 'severe'
+                    ? 'badge-severe'
+                    : a.severity === 'moderate'
                     ? 'badge-moderate'
-                    : displaySev === 'mild'
-                    ? 'badge-mild'
-                    : displaySev === 'manageable'
+                    : a.severity === 'manageable'
                     ? 'badge-manageable'
                     : 'badge-neutral';
                 return (
@@ -360,8 +354,11 @@ export const DashboardPage: React.FC = () => {
                       </span>
                       <div className="row" style={{ gap: '0.3rem' }}>
                         <span className={`badge ${badgeCls}`}>
-                          [{severitySymbol(displaySev)}] {severityLabel(displaySev)}
+                          [{severitySymbol(a.severity)}] {severityLabel(a.severity)}
                         </span>
+                        {a.prostrating.isProstrating === 'yes' && (
+                          <span className="badge badge-prostrating">PRO</span>
+                        )}
                       </div>
                     </div>
                     <div className="text-xs text-secondary">
@@ -398,12 +395,12 @@ export const DashboardPage: React.FC = () => {
 
         <div className="card stack-sm">
           <div className="card-header" style={{ marginBottom: 0 }}>
-            <h2 className="card-title">{selectedYear} Pain Type Breakdown</h2>
-            <span className="text-xs text-muted">Manageable, Mild, Moderate &amp; Prostrating</span>
+            <h2 className="card-title">{selectedYear} Severity Breakdown</h2>
+            <span className="text-xs text-muted">Manageable, Moderate &amp; Severe (Prostrating separate)</span>
           </div>
           <StackedSeverityChart
             data={yearMonthlySeries}
-            ariaLabel={`${selectedYear} monthly pain type breakdown`}
+            ariaLabel={`${selectedYear} monthly severity breakdown`}
           />
         </div>
       </div>

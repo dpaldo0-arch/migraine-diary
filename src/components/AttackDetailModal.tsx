@@ -13,17 +13,13 @@ export const AttackDetailModal: React.FC = () => {
   const a = viewingAttack;
 
   const badgeClass =
-    a.severity === 'prostrating' || a.prostrating.isProstrating === 'yes'
-      ? 'badge-prostrating'
+    a.severity === 'severe'
+      ? 'badge-severe'
       : a.severity === 'moderate'
       ? 'badge-moderate'
-      : a.severity === 'mild'
-      ? 'badge-mild'
       : a.severity === 'manageable'
       ? 'badge-manageable'
       : 'badge-neutral';
-
-  const displaySev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Attack details ${a.code}`}>
@@ -33,8 +29,11 @@ export const AttackDetailModal: React.FC = () => {
             <div className="row" style={{ gap: '0.5rem' }}>
               <h2>{a.code}</h2>
               <span className={`badge ${badgeClass}`}>
-                [{severitySymbol(displaySev)}] {severityLabel(displaySev)}
+                [{severitySymbol(a.severity)}] {severityLabel(a.severity)}
               </span>
+              {a.prostrating.isProstrating === 'yes' && (
+                <span className="badge badge-prostrating">[PRO] Prostrating (VA Terms)</span>
+              )}
               {a.isOngoing && <span className="badge badge-teal">Ongoing</span>}
               {a.isEstimated && <span className="badge badge-neutral">Estimated</span>}
             </div>

@@ -36,10 +36,12 @@ describe('PDF report generation', () => {
     expect(pdfStr).toContain(REPORT_FOOTER_TEXT);
     expect(pdfStr).toContain('January 2026');
     expect(pdfStr).toContain('December 2026');
-    expect(pdfStr).not.toContain('Severe Attacks');
+    expect(pdfStr).toContain('Manageable Attacks [M]');
+    expect(pdfStr).toContain('Moderate Attacks [MOD]');
+    expect(pdfStr).toContain('Severe Attacks [SEV]');
+    expect(pdfStr).toContain('Prostrating \\(VA Terms\\) [PRO]');
+    expect(pdfStr).not.toContain('Mild Attacks');
     expect(pdfStr).not.toContain('Completely Prostrating');
-    expect(pdfStr).toContain('Mild Attacks [MLD]');
-    expect(pdfStr).toContain('Prostrating Attacks [PRO]');
     expect(pdfStr).toContain('Clinician & Examiner Quick-Review');
     expect(pdfStr).toContain('One-Glance Chronological Attack Log');
   });
