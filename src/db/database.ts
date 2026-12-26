@@ -206,7 +206,21 @@ export async function deleteCheckIn(date: string): Promise<void> {
 export async function getSettings(): Promise<AppSettings> {
   const db = await getDB();
   const s = await db.get('settings', 'app-settings');
-  if (s) return s;
+  if (s) {
+    if (s.severityThresholds && (s.severityThresholds as Partial<typeof s.severityThresholds>).mildMax === undefined) {
+      const upgraded: AppSettings = {
+        ...s,
+        severityThresholds: {
+          manageableMax: 2,
+          mildMax: 5,
+          moderateMax: s.severityThresholds.moderateMax ?? 7,
+        },
+      };
+      await db.put('settings', upgraded);
+      return upgraded;
+    }
+    return s;
+  }
   const def = createDefaultSettings();
   await db.put('settings', def);
   return def;

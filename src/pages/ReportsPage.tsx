@@ -15,7 +15,7 @@ const REPORT_TYPES: Array<{ id: ReportType; label: string; desc: string }> = [
   { id: 'last_6_months', label: 'Last 6 Months Medical Summary', desc: 'Executive summary, 6-month comparison table, chart, and all 6 monthly sections with calendars & remarks.' },
   { id: 'monthly_full', label: 'Monthly Medical Summary', desc: 'Full calendar, KPIs, medication summary, diary table, and detailed attack descriptions.' },
   { id: 'monthly_diary', label: 'Monthly Migraine Diary', desc: 'Focused monthly table and individual attack remarks.' },
-  { id: 'calendar_only', label: 'Calendar-Only Report', desc: 'Printable monthly calendar grid with Manageable, Moderate, and Prostrating symbols.' },
+  { id: 'calendar_only', label: 'Calendar-Only Report', desc: 'Printable monthly calendar grid with Manageable, Mild, Moderate, and Prostrating symbols.' },
   { id: 'individual_attack', label: 'Individual Attack Report', desc: 'Detailed printable sheet for a single attack record.' },
   { id: 'medication_effectiveness', label: 'Medication Effectiveness Report', desc: 'Usage counts, relief outcomes, and average relief times by medication.' },
   { id: 'functional_impairment', label: 'Functional Impairment Report', desc: 'Work/school hours missed, pain type, and activity impacts.' },

@@ -38,6 +38,7 @@ describe('PDF report generation', () => {
     expect(pdfStr).toContain('December 2026');
     expect(pdfStr).not.toContain('Severe Attacks');
     expect(pdfStr).not.toContain('Completely Prostrating');
+    expect(pdfStr).toContain('Mild Attacks [MLD]');
     expect(pdfStr).toContain('Prostrating Attacks [PRO]');
   });
 

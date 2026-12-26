@@ -105,6 +105,8 @@ export const CalendarPage: React.FC = () => {
                   ? 'badge-prostrating'
                   : displaySev === 'moderate'
                   ? 'badge-moderate'
+                  : displaySev === 'mild'
+                  ? 'badge-mild'
                   : displaySev === 'manageable'
                   ? 'badge-manageable'
                   : 'badge-neutral';

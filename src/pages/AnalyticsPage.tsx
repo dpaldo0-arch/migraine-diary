@@ -79,6 +79,7 @@ export const AnalyticsPage: React.FC = () => {
         attacks: s.totalAttacks,
         migraineDays: s.migraineDays,
         manageable: s.manageableCount,
+        mild: s.mildCount,
         moderate: s.moderateCount,
         prostrating: s.prostratingCount,
         unrated: s.unratedCount,

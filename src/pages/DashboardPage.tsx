@@ -79,6 +79,7 @@ export const DashboardPage: React.FC = () => {
         label,
         value: m.totalAttacks,
         manageable: m.manageableCount,
+        mild: m.mildCount,
         moderate: m.moderateCount,
         prostrating: m.prostratingCount,
         unrated: m.unratedCount,
@@ -229,11 +230,19 @@ export const DashboardPage: React.FC = () => {
             <div className="kpi-meta">Pain 1–{settings.severityThresholds.manageableMax}</div>
           </div>
 
+          <div className="kpi-card tone-mild">
+            <div className="kpi-label">Mild [MLD]</div>
+            <div className="kpi-value">{stats.mildCount}</div>
+            <div className="kpi-meta">
+              Pain {settings.severityThresholds.manageableMax + 1}–{settings.severityThresholds.mildMax}
+            </div>
+          </div>
+
           <div className="kpi-card tone-moderate">
             <div className="kpi-label">Moderate [MOD]</div>
             <div className="kpi-value">{stats.moderateCount}</div>
             <div className="kpi-meta">
-              Pain {settings.severityThresholds.manageableMax + 1}–{settings.severityThresholds.moderateMax}
+              Pain {settings.severityThresholds.mildMax + 1}–{settings.severityThresholds.moderateMax}
             </div>
           </div>
 
@@ -332,6 +341,8 @@ export const DashboardPage: React.FC = () => {
                     ? 'badge-prostrating'
                     : displaySev === 'moderate'
                     ? 'badge-moderate'
+                    : displaySev === 'mild'
+                    ? 'badge-mild'
                     : displaySev === 'manageable'
                     ? 'badge-manageable'
                     : 'badge-neutral';
@@ -388,7 +399,7 @@ export const DashboardPage: React.FC = () => {
         <div className="card stack-sm">
           <div className="card-header" style={{ marginBottom: 0 }}>
             <h2 className="card-title">{selectedYear} Pain Type Breakdown</h2>
-            <span className="text-xs text-muted">Manageable, Moderate &amp; Prostrating</span>
+            <span className="text-xs text-muted">Manageable, Mild, Moderate &amp; Prostrating</span>
           </div>
           <StackedSeverityChart
             data={yearMonthlySeries}

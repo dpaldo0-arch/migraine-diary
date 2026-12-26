@@ -2,7 +2,7 @@ export type ThemeMode = 'light' | 'dark' | 'system' | 'extra-dim';
 export type TextSize = 'normal' | 'large' | 'xlarge';
 export type DateFormat = 'MM/DD/YYYY' | 'DD/MM/YYYY' | 'YYYY-MM-DD';
 export type TimeFormat = '12h' | '24h';
-export type SeverityLevel = 'manageable' | 'moderate' | 'prostrating' | 'unrated';
+export type SeverityLevel = 'manageable' | 'mild' | 'moderate' | 'prostrating' | 'unrated';
 export type TriState = 'yes' | 'no' | 'unsure';
 export type ReliefOutcome =
   | 'complete'
@@ -148,8 +148,9 @@ export interface PatientProfile {
 }
 
 export interface SeverityThresholds {
-  manageableMax: number; // default 5 (1-5)
-  moderateMax: number; // default 7 (6-7), severe is 8-10
+  manageableMax: number; // default 2 (1-2)
+  mildMax: number; // default 5 (3-5)
+  moderateMax: number; // default 7 (6-7), prostrating is 8-10
 }
 
 export interface ReminderSettings {
@@ -239,6 +240,7 @@ export interface PeriodStats {
   unrecordedDays: number;
   totalDaysInPeriod: number;
   manageableCount: number;
+  mildCount: number;
   moderateCount: number;
   prostratingCount: number;
   unratedCount: number;

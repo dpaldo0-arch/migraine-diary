@@ -2,7 +2,7 @@ import type { AppSettings, MedicationPreset, ReliefOutcome } from '../types/mode
 
 export const APP_NAME = 'Migraine Diary';
 export const APP_TAGLINE = 'Track your attacks. Understand your patterns.';
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 export const DB_SCHEMA_VERSION = 1;
 export const REPORT_FOOTER_TEXT =
   'Patient-reported migraine diary. This report is not an independent medical diagnosis or disability determination.';
@@ -281,7 +281,8 @@ export function createDefaultSettings(): AppSettings {
     timeFormat: '12h',
     timeZone: tz,
     severityThresholds: {
-      manageableMax: 5,
+      manageableMax: 2,
+      mildMax: 5,
       moderateMax: 7,
     },
     customSymptoms: [],

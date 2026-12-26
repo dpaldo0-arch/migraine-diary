@@ -50,6 +50,7 @@ export const SettingsPage: React.FC = () => {
   const [profileNotes, setProfileNotes] = useState(settings.patientProfile.notes);
 
   const [manageableMax, setManageableMax] = useState(settings.severityThresholds.manageableMax);
+  const [mildMax, setMildMax] = useState(settings.severityThresholds.mildMax);
   const [moderateMax, setModerateMax] = useState(settings.severityThresholds.moderateMax);
 
   const [backupPassword, setBackupPassword] = useState('');
@@ -79,6 +80,7 @@ export const SettingsPage: React.FC = () => {
     setProvider(settings.patientProfile.healthcareProvider);
     setProfileNotes(settings.patientProfile.notes);
     setManageableMax(settings.severityThresholds.manageableMax);
+    setMildMax(settings.severityThresholds.mildMax);
     setModerateMax(settings.severityThresholds.moderateMax);
   }, [settings]);
 
@@ -100,16 +102,17 @@ export const SettingsPage: React.FC = () => {
   };
 
   const saveThresholds = async () => {
-    const mMax = Math.max(1, Math.min(8, Number(manageableMax)));
-    const modMax = Math.max(mMax + 1, Math.min(9, Number(moderateMax)));
+    const mMax = Math.max(1, Math.min(7, Number(manageableMax)));
+    const mlMax = Math.max(mMax + 1, Math.min(8, Number(mildMax)));
+    const modMax = Math.max(mlMax + 1, Math.min(9, Number(moderateMax)));
     await updateSettings(
       {
         ...settings,
-        severityThresholds: { manageableMax: mMax, moderateMax: modMax },
+        severityThresholds: { manageableMax: mMax, mildMax: mlMax, moderateMax: modMax },
       },
       true,
     );
-    showToast('Severity thresholds updated and existing records reclassified.', 'success');
+    showToast('Pain type thresholds updated and existing records reclassified.', 'success');
   };
 
   const handleManualBackup = async (encrypted: boolean) => {
@@ -367,9 +370,9 @@ export const SettingsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Severity Thresholds & Custom Lists */}
+      {/* Pain Type Thresholds */}
       <section className="card stack">
-        <h2>Severity Thresholds</h2>
+        <h2>Pain Type Thresholds</h2>
         <div className="grid-3">
           <div className="form-field">
             <label className="form-label" htmlFor="thr-m">Manageable max (1–{manageableMax})</label>
@@ -377,31 +380,45 @@ export const SettingsPage: React.FC = () => {
               id="thr-m"
               type="number"
               min="1"
-              max="8"
+              max="7"
               className="input"
               value={manageableMax}
               onChange={(e) => setManageableMax(Number(e.target.value))}
             />
           </div>
           <div className="form-field">
-            <label className="form-label" htmlFor="thr-mod">Moderate max ({manageableMax + 1}–{moderateMax})</label>
+            <label className="form-label" htmlFor="thr-mld">Mild max ({manageableMax + 1}–{mildMax})</label>
+            <input
+              id="thr-mld"
+              type="number"
+              min={manageableMax + 1}
+              max="8"
+              className="input"
+              value={mildMax}
+              onChange={(e) => setMildMax(Number(e.target.value))}
+            />
+          </div>
+          <div className="form-field">
+            <label className="form-label" htmlFor="thr-mod">Moderate max ({mildMax + 1}–{moderateMax})</label>
             <input
               id="thr-mod"
               type="number"
-              min={manageableMax + 1}
+              min={mildMax + 1}
               max="9"
               className="input"
               value={moderateMax}
               onChange={(e) => setModerateMax(Number(e.target.value))}
             />
           </div>
-          <div className="form-field" style={{ justifyContent: 'flex-end' }}>
-            <button type="button" className="btn btn-secondary" onClick={saveThresholds}>
-              Apply Thresholds
-            </button>
-          </div>
         </div>
-        <p className="text-xs text-muted">Pain types: Manageable (1–{manageableMax}), Moderate ({manageableMax + 1}–{moderateMax}), Prostrating ({moderateMax + 1}–10).</p>
+        <div className="row-between">
+          <p className="text-xs text-muted">
+            Pain types: Manageable (1–{manageableMax}), Mild ({manageableMax + 1}–{mildMax}), Moderate ({mildMax + 1}–{moderateMax}), Prostrating ({moderateMax + 1}–10).
+          </p>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={saveThresholds}>
+            Apply Thresholds
+          </button>
+        </div>
       </section>
 
       {/* Demonstration Mode */}

@@ -17,7 +17,7 @@ import {
 export function normalizeLegacySeverity(sev: string | null | undefined): SeverityLevel | null {
   if (!sev) return null;
   if (sev === 'severe') return 'prostrating';
-  if (sev === 'manageable' || sev === 'moderate' || sev === 'prostrating' || sev === 'unrated') {
+  if (sev === 'manageable' || sev === 'mild' || sev === 'moderate' || sev === 'prostrating' || sev === 'unrated') {
     return sev;
   }
   return null;
@@ -25,14 +25,18 @@ export function normalizeLegacySeverity(sev: string | null | undefined): Severit
 
 export function classifySeverity(
   peakPain: number | null | undefined,
-  thresholds: SeverityThresholds = { manageableMax: 5, moderateMax: 7 },
+  thresholds: Partial<SeverityThresholds> = { manageableMax: 2, mildMax: 5, moderateMax: 7 },
   override?: SeverityLevel | string | null,
 ): SeverityLevel {
   const normalizedOverride = normalizeLegacySeverity(override);
   if (normalizedOverride) return normalizedOverride;
   if (peakPain === null || peakPain === undefined || Number.isNaN(peakPain)) return 'unrated';
-  if (peakPain <= thresholds.manageableMax) return 'manageable';
-  if (peakPain <= thresholds.moderateMax) return 'moderate';
+  const moderateMax = thresholds.moderateMax ?? 7;
+  const mildMax = thresholds.mildMax ?? 5;
+  const manageableMax = thresholds.mildMax !== undefined ? (thresholds.manageableMax ?? 2) : 2;
+  if (peakPain <= manageableMax) return 'manageable';
+  if (peakPain <= mildMax) return 'mild';
+  if (peakPain <= moderateMax) return 'moderate';
   return 'prostrating';
 }
 
@@ -40,6 +44,8 @@ export function severityLabel(severity: SeverityLevel | string): string {
   switch (normalizeLegacySeverity(severity) ?? severity) {
     case 'manageable':
       return 'Manageable';
+    case 'mild':
+      return 'Mild';
     case 'moderate':
       return 'Moderate';
     case 'prostrating':
@@ -53,6 +59,8 @@ export function severitySymbol(severity: SeverityLevel | string): string {
   switch (normalizeLegacySeverity(severity) ?? severity) {
     case 'manageable':
       return 'M';
+    case 'mild':
+      return 'MLD';
     case 'moderate':
       return 'MOD';
     case 'prostrating':
@@ -65,8 +73,10 @@ export function severitySymbol(severity: SeverityLevel | string): string {
 export function severityRank(severity: SeverityLevel | string): number {
   switch (normalizeLegacySeverity(severity) ?? severity) {
     case 'prostrating':
-      return 3;
+      return 4;
     case 'moderate':
+      return 3;
+    case 'mild':
       return 2;
     case 'manageable':
       return 1;
@@ -214,6 +224,7 @@ export function calculatePeriodStats(
   const reliefBreakdown = emptyReliefBreakdown();
 
   let manageableCount = 0;
+  let mildCount = 0;
   let moderateCount = 0;
   let prostratingCount = 0;
   let unratedCount = 0;
@@ -234,6 +245,7 @@ export function calculatePeriodStats(
     // Each distinct attack counts once in exactly one pain type bucket
     if (isProstratingType) prostratingCount++;
     else if (normalizedSev === 'moderate') moderateCount++;
+    else if (normalizedSev === 'mild') mildCount++;
     else if (normalizedSev === 'manageable') manageableCount++;
     else unratedCount++;
 
@@ -334,6 +346,7 @@ export function calculatePeriodStats(
     unrecordedDays,
     totalDaysInPeriod,
     manageableCount,
+    mildCount,
     moderateCount,
     prostratingCount,
     unratedCount,

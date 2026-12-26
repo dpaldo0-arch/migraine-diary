@@ -193,7 +193,7 @@ function formStateFromAttack(a: MigraineAttack): FormState {
 const PainScalePicker: React.FC<{
   value: number | null;
   onChange: (val: number | null) => void;
-  thresholds: { manageableMax: number; moderateMax: number };
+  thresholds: { manageableMax: number; mildMax: number; moderateMax: number };
   label: string;
 }> = ({ value, onChange, thresholds, label }) => {
   return (
@@ -210,6 +210,8 @@ const PainScalePicker: React.FC<{
           const cls = isSelected
             ? num <= thresholds.manageableMax
               ? 'selected-manageable'
+              : num <= thresholds.mildMax
+              ? 'selected-mild'
               : num <= thresholds.moderateMax
               ? 'selected-moderate'
               : 'selected-prostrating'
@@ -914,10 +916,11 @@ export const AttackFormModal: React.FC = () => {
                         >
                           <option value="auto">Automatic from pain ({severityLabel(previewSeverity)})</option>
                           <option value="manageable">Manageable</option>
+                          <option value="mild">Mild</option>
                           <option value="moderate">Moderate</option>
                           <option value="prostrating">Prostrating</option>
                         </select>
-                        <span className="form-hint">Pain types: Manageable, Moderate, or Prostrating.</span>
+                        <span className="form-hint">Pain types: Manageable, Mild, Moderate, or Prostrating.</span>
                       </div>
                     </div>
                   </div>

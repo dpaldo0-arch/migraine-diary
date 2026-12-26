@@ -31,6 +31,7 @@ import { buildAttacksCsv, triggerBrowserDownload } from '../utils/export';
 type DiaryFilter =
   | 'all'
   | 'manageable'
+  | 'mild'
   | 'moderate'
   | 'prostrating'
   | 'ongoing'
@@ -89,6 +90,7 @@ export const DiaryPage: React.FC = () => {
       .filter((a) => {
         const effSev = a.prostrating.isProstrating === 'yes' ? 'prostrating' : a.severity;
         if (filterType === 'manageable' && effSev !== 'manageable') return false;
+        if (filterType === 'mild' && effSev !== 'mild') return false;
         if (filterType === 'moderate' && effSev !== 'moderate') return false;
         if (filterType === 'prostrating' && effSev !== 'prostrating') return false;
         if (filterType === 'ongoing' && !a.isOngoing) return false;
@@ -239,6 +241,7 @@ export const DiaryPage: React.FC = () => {
           <select className="select" style={{ width: 'auto' }} value={filterType} onChange={(e) => setFilterType(e.target.value as DiaryFilter)}>
             <option value="all">All attacks</option>
             <option value="manageable">Manageable</option>
+            <option value="mild">Mild</option>
             <option value="moderate">Moderate</option>
             <option value="prostrating">Prostrating</option>
             <option value="ongoing">Ongoing</option>
@@ -341,6 +344,8 @@ export const DiaryPage: React.FC = () => {
                       ? 'badge-prostrating'
                       : displaySev === 'moderate'
                       ? 'badge-moderate'
+                      : displaySev === 'mild'
+                      ? 'badge-mild'
                       : displaySev === 'manageable'
                       ? 'badge-manageable'
                       : 'badge-neutral';
@@ -421,6 +426,8 @@ export const DiaryPage: React.FC = () => {
                   ? 'badge-prostrating'
                   : displaySev === 'moderate'
                   ? 'badge-moderate'
+                  : displaySev === 'mild'
+                  ? 'badge-mild'
                   : displaySev === 'manageable'
                   ? 'badge-manageable'
                   : 'badge-neutral';

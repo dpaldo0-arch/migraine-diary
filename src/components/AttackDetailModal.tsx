@@ -17,6 +17,8 @@ export const AttackDetailModal: React.FC = () => {
       ? 'badge-prostrating'
       : a.severity === 'moderate'
       ? 'badge-moderate'
+      : a.severity === 'mild'
+      ? 'badge-mild'
       : a.severity === 'manageable'
       ? 'badge-manageable'
       : 'badge-neutral';

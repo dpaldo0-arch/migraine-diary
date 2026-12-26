@@ -72,6 +72,9 @@
 .kpi-card.tone-manageable .kpi-value {
   color: var(--sev-manageable-text);
 }
+.kpi-card.tone-mild .kpi-value {
+  color: var(--sev-mild-text);
+}
 .kpi-card.tone-moderate .kpi-value {
   color: var(--sev-moderate-text);
 }
@@ -195,6 +198,11 @@
   background: var(--sev-manageable-bg);
   color: var(--sev-manageable-text);
   border-color: var(--sev-manageable-border);
+}
+.badge-mild {
+  background: var(--sev-mild-bg);
+  color: var(--sev-mild-text);
+  border-color: var(--sev-mild-border);
 }
 .badge-moderate {
   background: var(--sev-moderate-bg);
@@ -361,6 +369,11 @@
   border-color: var(--sev-manageable-solid);
   color: #ffffff;
 }
+.pain-btn.selected-mild {
+  background-color: var(--sev-mild-solid);
+  border-color: var(--sev-mild-solid);
+  color: #ffffff;
+}
 .pain-btn.selected-moderate {
   background-color: var(--sev-moderate-solid);
   border-color: var(--sev-moderate-solid);
@@ -476,6 +489,10 @@ html[data-theme='extra-dim'] .calendar-day.today {
 .calendar-day.status-manageable {
   background-color: var(--sev-manageable-bg);
   border-color: var(--sev-manageable-border);
+}
+.calendar-day.status-mild {
+  background-color: var(--sev-mild-bg);
+  border-color: var(--sev-mild-border);
 }
 .calendar-day.status-moderate {
   background-color: var(--sev-moderate-bg);
